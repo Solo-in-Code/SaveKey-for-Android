@@ -5,7 +5,8 @@ the KeePass password manager for iPhone. It opens the same standard KeePass `.kd
 database works on both phones and with KeePass, KeePassXC and KeePassDX on computers.
 
 > **Status: early development.** The KeePass engine reads KDBX 3.1, 4.0 and 4.1 and writes KDBX 4,
-> and passes every test database of the iPhone app. The app itself is still a placeholder screen.
+> and passes every test database of the iPhone app. The app opens databases read-only: unlock with a
+> password and/or key file, browse groups, search, and copy usernames and passwords.
 
 Like the iPhone app, SaveKey has no accounts, no servers, no tracking and no ads.
 

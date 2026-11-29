@@ -120,6 +120,9 @@ fun UnlockScreen(uri: String) {
                 error = context.getString(R.string.file_unreachable)
             } catch (_: java.io.IOException) {
                 error = context.getString(R.string.file_unreachable)
+            } catch (e: Exception) {
+                // Anything else (a damaged file the engine doesn't recognise) must not crash the app.
+                error = e.message ?: e.javaClass.simpleName
             } finally {
                 busy = false
             }
