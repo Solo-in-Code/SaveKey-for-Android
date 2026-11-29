@@ -1,0 +1,55 @@
+<h1 align="center"><img src="branding/savekey-banner.svg" alt="SaveKey" width="480"></h1>
+
+**SaveKey for Android** is the Android version of [SaveKey](https://github.com/Solo-in-Code/SaveKey-for-Iphone),
+the KeePass password manager for iPhone. It opens the same standard KeePass `.kdbx` files, so one
+database works on both phones and with KeePass, KeePassXC and KeePassDX on computers.
+
+> **Status: early development.** The KeePass engine reads KDBX 3.1, 4.0 and 4.1 and writes KDBX 4,
+> and passes every test database of the iPhone app. The app itself is still a placeholder screen.
+
+Like the iPhone app, SaveKey has no accounts, no servers, no tracking and no ads.
+
+## How the project is built
+
+| Folder | What it is |
+|---|---|
+| `core/` | The KeePass engine in plain Kotlin, with no Android code, so its tests run on any computer. A port of the iPhone app's `KeePassCore`. |
+| `app/` | The Android app: Kotlin, Jetpack Compose, Material 3. Minimum Android 8.0 (API 26). |
+| `core/src/test/resources/fixtures/` | Test databases copied from the iPhone repo, each with a `.json` dump of what it contains. |
+| `tools/localization/tables/` | The translation tables of the iPhone app (7 languages). The Android string generator is still to be written. |
+| `branding/` | The SaveKey logo and banners (not open source; see below). |
+
+The engine uses Android's built-in AES, SHA and HMAC, and [Bouncy Castle](https://www.bouncycastle.org/)
+for ChaCha20, Salsa20 and Argon2. Argon2 can later be swapped for faster native code through
+`Argon2.implementation` without touching the rest of the engine.
+
+## Building
+
+Open the folder in Android Studio, or from a terminal:
+
+```
+./gradlew :core:test           # engine tests: every fixture must match its .json dump
+./gradlew :app:assembleDebug   # debug app in app/build/outputs/apk/debug/
+```
+
+Every push runs both on GitHub Actions; the debug APK is attached to each run.
+
+## Keeping in step with the iPhone app
+
+These files were copied from [SaveKey](https://github.com/Solo-in-Code/SaveKey-for-Iphone) at commit `23ae4e4`:
+
+- `core/src/test/resources/fixtures/` from `Packages/KeePassCore/Tests/KeePassCoreTests/Fixtures/`
+- `tools/localization/tables/` from `Tools/Localization/strings_*.py`
+- `branding/` from `Branding/`
+
+When the iPhone repo adds a test database or translations, copy them here too, so both apps keep
+reading files the same way and use the same words.
+
+## License
+
+SaveKey for Android is free software: you can redistribute it and/or modify it under the terms of
+the [GNU Affero General Public License v3.0 or later](LICENSE), like the iPhone app.
+
+**The SaveKey logo is not open source.** The logo (the app icon, the logo shown inside the app, and
+the files in `branding/`) is Copyright © 2026 the SaveKey project, all rights reserved, and is not
+covered by the GNU AGPL. See [branding/README.md](branding/README.md).
