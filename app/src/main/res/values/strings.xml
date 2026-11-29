@@ -1,5 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- English texts, worded like the iPhone app. Translations will be generated from tools/localization. -->
 <resources>
     <string name="app_name">SaveKey</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="remove">Remove</string>
+    <string name="more">More</string>
+    <string name="lock">Lock</string>
+    <string name="search">Search</string>
+    <string name="clear_search">Clear search</string>
+
+    <!-- Database list -->
+    <string name="databases">Databases</string>
+    <string name="no_databases_yet">No databases yet</string>
+    <string name="no_databases_text">Open an existing KeePass database (.kdbx) from this phone, Google Drive or another cloud app.</string>
+    <string name="open_existing_database">Open existing database</string>
+    <string name="remove_from_list">Remove from list</string>
+    <string name="remove_from_list_question">Remove from list?</string>
+    <string name="remove_from_list_text">The file itself is not deleted. You can open it again later.</string>
+    <string name="not_a_keepass_file">This file is not a KeePass database.</string>
+    <string name="file_unreachable">SaveKey can no longer open this file. Remove it from the list and open it again.</string>
+    <string name="with_key_file">Key file: %1$s</string>
+
+    <!-- Unlock -->
+    <string name="unlock">Unlock</string>
+    <string name="unlock_named">Unlock “%1$s”</string>
+    <string name="unlocking">Unlocking…</string>
+    <string name="password">Password</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="key_file">Key file</string>
+    <string name="no_key_file">No key file</string>
+    <string name="choose_key_file">Choose key file</string>
+    <string name="remove_key_file">Remove key file</string>
+    <string name="remember_key_file">Remember key file</string>
+    <string name="could_not_open_database">Could not open database</string>
+    <string name="out_of_memory">This database needs more memory to unlock than this phone allows.</string>
+
+    <!-- Groups and search -->
+    <string name="read_only_notice">Read-only: this version can’t change the database yet.</string>
+    <string name="this_group_is_empty">This group is empty</string>
+    <string name="recycle_bin_is_empty">The Recycle Bin is empty</string>
+    <string name="search_all_entries">Search all entries</string>
+    <string name="no_matching_entries">No matching entries</string>
+    <string name="no_title">(no title)</string>
+    <string name="copy_password">Copy password</string>
+    <plurals name="entry_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+
+    <!-- Entry -->
+    <string name="username">Username</string>
+    <string name="url">URL</string>
+    <string name="notes">Notes</string>
+    <string name="fields">Fields</string>
+    <string name="tags">Tags</string>
+    <string name="attachments">Attachments</string>
+    <string name="details">Details</string>
+    <string name="created">Created</string>
+    <string name="modified">Modified</string>
+    <string name="expires">Expires</string>
+    <string name="entry_expired">This entry expired %1$s.</string>
+    <string name="copy_named">Copy %1$s</string>
+    <string name="show_named">Show %1$s</string>
+    <string name="hide_named">Hide %1$s</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="no_browser">No app on this phone can open this link.</string>
+    <string name="attachments_later">Opening attachments comes in a later version.</string>
+    <string name="copied_clears_in">%1$s copied · clears in %2$d s</string>
 </resources>
