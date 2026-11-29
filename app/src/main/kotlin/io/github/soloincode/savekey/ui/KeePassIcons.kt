@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Apps
@@ -44,14 +47,11 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoveToInbox
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.OfflineBolt
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.PhoneIphone
@@ -99,7 +99,7 @@ object KeePassIcons {
         Icons.Filled.Bookmark, // 4 Marked directory
         Icons.Filled.Forum, // 5 User communication
         Icons.Filled.Extension, // 6 Parts
-        Icons.Filled.ListAlt, // 7 Notepad
+        Icons.AutoMirrored.Filled.ListAlt, // 7 Notepad
         Icons.Filled.SettingsEthernet, // 8 World socket
         Icons.Filled.AccountBox, // 9 Identity
         Icons.Filled.Description, // 10 Paper ready
@@ -114,7 +114,7 @@ object KeePassIcons {
         Icons.Filled.Email, // 19 E-mail
         Icons.Filled.Settings, // 20 Configuration
         Icons.Filled.ContentPaste, // 21 Clipboard ready
-        Icons.Filled.NoteAdd, // 22 Paper new
+        Icons.AutoMirrored.Filled.NoteAdd, // 22 Paper new
         Icons.Filled.DesktopMac, // 23 Screen
         Icons.Filled.OfflineBolt, // 24 Energy careful
         Icons.Filled.Inbox, // 25 E-mail box
@@ -136,7 +136,7 @@ object KeePassIcons {
         Icons.Filled.Flag, // 41 Paper flag
         Icons.Filled.Memory, // 42 Memory
         Icons.Filled.Delete, // 43 Recycle bin
-        Icons.Filled.InsertDriveFile, // 44 Note
+        Icons.AutoMirrored.Filled.InsertDriveFile, // 44 Note
         Icons.Filled.Cancel, // 45 Expired
         Icons.Filled.Info, // 46 Info
         Icons.Filled.MoveToInbox, // 47 Package
