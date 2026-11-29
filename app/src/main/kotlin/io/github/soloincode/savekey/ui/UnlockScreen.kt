@@ -18,11 +18,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +38,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -152,7 +146,7 @@ fun UnlockScreen(uri: String) {
             Spacer(Modifier.height(16.dp))
             // Header: lock tile, database name and file name
             GroupedRow(0, 1) {
-                SymbolTile(rememberVectorPainter(Icons.Filled.Lock), size = 48.dp, tile = c.accent, symbol = Color.White, corner = 12.dp)
+                SymbolTile(R.drawable.ms_lock, size = 48.dp, tile = c.accent, symbol = Color.White, corner = 12.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                     Text(ref.displayName, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -185,7 +179,7 @@ fun UnlockScreen(uri: String) {
                 )
                 IconButton(onClick = { showPassword = !showPassword }, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        painterResource(if (showPassword) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                        painterResource(if (showPassword) R.drawable.ms_visibility_off_outline else R.drawable.ms_visibility_outline),
                         contentDescription = stringResource(if (showPassword) R.string.hide_password else R.string.show_password),
                         tint = c.secondaryText,
                         modifier = Modifier.size(22.dp),
@@ -193,7 +187,7 @@ fun UnlockScreen(uri: String) {
                 }
             }
             GroupedRow(1, 2) {
-                Icon(Icons.Filled.Description, contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
                     keyFileName ?: stringResource(R.string.no_key_file),
@@ -208,7 +202,7 @@ fun UnlockScreen(uri: String) {
                         keyFile = null
                         keyFileName = null
                     }, enabled = !busy, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Filled.Cancel, contentDescription = stringResource(R.string.remove_key_file), tint = c.tertiaryText, modifier = Modifier.size(20.dp))
+                        Icon(painterResource(R.drawable.ms_cancel), contentDescription = stringResource(R.string.remove_key_file), tint = c.tertiaryText, modifier = Modifier.size(20.dp))
                     }
                 }
                 TextButton(onClick = { keyPicker.launch(arrayOf("*/*")) }, enabled = !busy) {
@@ -219,7 +213,7 @@ fun UnlockScreen(uri: String) {
             error?.let { message ->
                 Spacer(Modifier.height(24.dp))
                 GroupedRow(0, 1) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
+                    Icon(painterResource(R.drawable.ms_warning), contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(message, fontSize = 17.sp, color = c.red, modifier = Modifier.weight(1f))
                 }

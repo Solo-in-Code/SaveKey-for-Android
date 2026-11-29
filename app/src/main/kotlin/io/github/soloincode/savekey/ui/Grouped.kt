@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,18 +16,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -33,7 +32,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,75 +46,88 @@ import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.data.Toasts
 import kotlinx.coroutines.delay
 
-// Building blocks that reproduce the iPhone app's inset grouped lists and navigation bars.
+// Building blocks that reproduce the iPhone app's (iOS 26) navigation bars and inset grouped lists.
 
-private val Corner = 10.dp
+private val Corner = 26.dp
 private val SideMargin = 16.dp
+
+/** A round "glass" button in the navigation bar, like the iPhone's back and lock buttons. */
+@Composable
+fun GlassButton(@DrawableRes icon: Int, contentDescription: String, onClick: () -> Unit) {
+    val c = SK.colors
+    Box(
+        Modifier
+            .padding(horizontal = 8.dp)
+            .size(44.dp)
+            .shadow(if (c.isDark) 0.dp else 3.dp, CircleShape)
+            .clip(CircleShape)
+            .background(c.glass)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = contentDescription, tint = c.text, modifier = Modifier.size(26.dp))
+    }
+}
 
 @Composable
 fun BackButton() {
     val context = LocalContext.current
-    IconButton(onClick = { Session.back(context) }) {
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-            contentDescription = stringResource(R.string.back),
-            modifier = Modifier.size(34.dp),
-        )
-    }
+    GlassButton(R.drawable.ms_chevron_left, stringResource(R.string.back)) { Session.back(context) }
 }
 
-/** A navigation bar with a large bold title that shrinks on scroll (list screens). */
+/** A navigation bar with a large bold title under the buttons that shrinks on scroll (list screens). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LargeTitleBar(
     title: String,
     scrollBehavior: TopAppBarScrollBehavior,
-    showBack: Boolean,
+    navigation: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val c = SK.colors
     LargeTopAppBar(
         title = { Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { if (showBack) BackButton() },
+        navigationIcon = navigation,
         actions = actions,
         colors = TopAppBarDefaults.largeTopAppBarColors(
             containerColor = c.background,
             scrolledContainerColor = c.background,
-            navigationIconContentColor = c.accent,
+            navigationIconContentColor = c.text,
             titleContentColor = c.text,
-            actionIconContentColor = c.accent,
+            actionIconContentColor = c.text,
         ),
         scrollBehavior = scrollBehavior,
     )
 }
 
-/** A navigation bar with a small centred title (unlock and entry screens). */
+/** A navigation bar with a back button and a small title next to it (unlock and entry screens). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InlineTitleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
     val c = SK.colors
-    CenterAlignedTopAppBar(
+    TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = { BackButton() },
         actions = actions,
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+        colors = TopAppBarDefaults.topAppBarColors(
             containerColor = c.background,
             scrolledContainerColor = c.background,
-            navigationIconContentColor = c.accent,
+            navigationIconContentColor = c.text,
             titleContentColor = c.text,
-            actionIconContentColor = c.accent,
+            actionIconContentColor = c.text,
         ),
     )
 }
 
-/** Small grey upper-case title above a section. */
+/** Bold title above a section ("Groups", "Details"), as on iOS 26. */
 @Composable
 fun SectionHeader(text: String) {
     Text(
-        text.uppercase(),
-        fontSize = 13.sp,
-        color = SK.colors.secondaryText,
-        modifier = Modifier.padding(start = SideMargin + 16.dp, end = SideMargin + 16.dp, top = 24.dp, bottom = 7.dp),
+        text,
+        fontSize = 17.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = SK.colors.text.copy(alpha = 0.85f),
+        modifier = Modifier.padding(start = SideMargin + 18.dp, end = SideMargin + 18.dp, top = 26.dp, bottom = 8.dp),
     )
 }
 
@@ -122,9 +136,9 @@ fun SectionHeader(text: String) {
 fun SectionFooter(text: String) {
     Text(
         text,
-        fontSize = 13.sp,
+        fontSize = 15.sp,
         color = SK.colors.secondaryText,
-        modifier = Modifier.padding(start = SideMargin + 16.dp, end = SideMargin + 16.dp, top = 7.dp),
+        modifier = Modifier.padding(start = SideMargin + 18.dp, end = SideMargin + 18.dp, top = 8.dp),
     )
 }
 
@@ -139,7 +153,7 @@ fun GroupedRow(
     count: Int,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
-    dividerStart: Dp = 16.dp,
+    dividerStart: Dp = 18.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
     val c = SK.colors
@@ -155,12 +169,15 @@ fun GroupedRow(
     }
     Column(m) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(start = 18.dp, end = 14.dp, top = if (index == 0) 12.dp else 10.dp, bottom = if (index == count - 1) 12.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
         if (index < count - 1) {
-            HorizontalDivider(Modifier.padding(start = dividerStart), thickness = 0.5.dp, color = c.separator)
+            HorizontalDivider(Modifier.padding(start = dividerStart, end = 18.dp), thickness = 0.5.dp, color = c.separator)
         }
     }
 }
@@ -169,10 +186,10 @@ fun GroupedRow(
 @Composable
 fun Chevron() {
     Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        painterResource(R.drawable.ms_chevron_right),
         contentDescription = null,
         tint = SK.colors.tertiaryText,
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(24.dp),
     )
 }
 
@@ -189,7 +206,7 @@ fun ToastHost() {
     Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 24.dp), contentAlignment = Alignment.BottomCenter) {
         Surface(
             shape = RoundedCornerShape(50),
-            color = if (c.isDark) SaveKeyColors.SlateRow else androidx.compose.ui.graphics.Color(0xFFF7F7F9),
+            color = c.glass,
             contentColor = c.text,
             shadowElevation = 6.dp,
         ) {

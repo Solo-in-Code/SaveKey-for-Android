@@ -81,4 +81,8 @@
     <string name="copied_clears_in">%1$s copied · clears in %2$s</string>
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes">%1$d min</string>
+    <string name="clipboard_channel">Clipboard</string>
+    <string name="clipboard_notification_title">Password on the clipboard</string>
+    <string name="clipboard_notification_text">SaveKey clears it when the countdown ends.</string>
+    <string name="clear_now">Clear now</string>
 </resources>

@@ -5,6 +5,9 @@
     <!-- No INTERNET permission yet: the app has no network features so far
          (website icons will add it, as an opt-in setting like on iOS). -->
 
+    <!-- Clearing the clipboard 1 minute after copying a password, even while SaveKey is in the background. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
     <application
         android:allowBackup="false"
         android:largeHeap="true"
@@ -13,6 +16,11 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.SaveKey">
+
+        <service
+            android:name=".data.ClipboardClearService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
 
         <activity
             android:name=".MainActivity"

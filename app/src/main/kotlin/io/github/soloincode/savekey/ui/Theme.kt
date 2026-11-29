@@ -16,9 +16,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * The iPhone app's colours (Shared/Theme.swift): a light grey background with white rows in
- * light mode, the logo's slate (#283438) with lighter slate rows in dark mode, and the logo's
- * orange (#f15a30) as the accent. Other colours are the iOS system colours.
+ * The SaveKey colours, as in the iPhone app (Shared/Theme.swift, AccentColor):
+ * - the logo's slate #283438 (dark background), orange #f15a30 (icon tiles) and ivory #fffff0
+ *   (text in dark mode, like the logo's mark);
+ * - light mode: the iPhone's light grey background with white rows;
+ * - buttons, links and the copy/show icons in the iPhone's blue accent colour;
+ * - other colours are the iOS system colours.
  */
 @Immutable
 data class SaveKeyPalette(
@@ -29,6 +32,8 @@ data class SaveKeyPalette(
     val tertiaryText: Color,
     val separator: Color,
     val searchFill: Color,
+    /** The round "glass" buttons in the navigation bar (iOS 26 style). */
+    val glass: Color,
     val iconTile: Color,
     val iconSymbol: Color,
     val accent: Color,
@@ -45,6 +50,7 @@ object SaveKeyColors {
     val Slate = Color(0xFF283438)
     val SlateRow = Color(0xFF334247)
     val Orange = Color(0xFFF15A30)
+    val Ivory = Color(0xFFFFFFF0)
 
     val Light = SaveKeyPalette(
         background = Color(0xFFF2F2F7), // systemGroupedBackground
@@ -54,9 +60,10 @@ object SaveKeyColors {
         tertiaryText = Color(0x4D3C3C43),
         separator = Color(0x4A3C3C43),
         searchFill = Color(0x1F767680),
+        glass = Color.White,
         iconTile = Slate, // orange symbol on a slate tile
         iconSymbol = Orange,
-        accent = Orange,
+        accent = Color(0xFF336BC7), // AccentColor (light)
         red = Color(0xFFFF3B30),
         blue = Color(0xFF007AFF),
         green = Color(0xFF34C759),
@@ -69,14 +76,15 @@ object SaveKeyColors {
     val Dark = SaveKeyPalette(
         background = Slate,
         row = SlateRow,
-        text = Color.White,
-        secondaryText = Color(0x99EBEBF5),
-        tertiaryText = Color(0x4DEBEBF5),
+        text = Ivory,
+        secondaryText = Color(0x99FFFFF0),
+        tertiaryText = Color(0x4DFFFFF0),
         separator = Color(0x33FFFFFF),
         searchFill = Color(0x3D767680),
+        glass = Color(0xFF3D4C52),
         iconTile = Orange, // slate symbol on an orange tile
         iconSymbol = Slate,
-        accent = Orange,
+        accent = Color(0xFF669EF5), // AccentColor (dark)
         red = Color(0xFFFF453A),
         blue = Color(0xFF0A84FF),
         green = Color(0xFF30D158),
@@ -116,7 +124,7 @@ fun SaveKeyTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () 
             surface = p.row, onSurface = p.text,
             surfaceVariant = p.row, onSurfaceVariant = p.secondaryText,
             surfaceContainer = p.row, surfaceContainerHigh = p.row, surfaceContainerHighest = p.row,
-            inverseSurface = Color(0xFFF2F2F7), inverseOnSurface = Color.Black,
+            inverseSurface = SaveKeyColors.Ivory, inverseOnSurface = SaveKeyColors.Slate,
             error = p.red, outline = p.separator, outlineVariant = p.separator,
         )
     } else {

@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,11 +83,9 @@ fun DatabasesScreen() {
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = c.background,
         topBar = {
-            LargeTitleBar(stringResource(R.string.databases), scroll, showBack = false) {
-                IconButton(onClick = openDatabase) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.open_existing_database))
-                }
-            }
+            LargeTitleBar(stringResource(R.string.databases), scroll, actions = {
+                GlassButton(R.drawable.ms_add, stringResource(R.string.open_existing_database), onClick = openDatabase)
+            })
         },
     ) { padding ->
         val list = DatabaseStore.databases
@@ -155,7 +150,7 @@ private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = androidx.compose.ui.graphics.Color.White),
             modifier = Modifier.fillMaxWidth().height(50.dp),
         ) {
-            Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.open_existing_database), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -170,8 +165,8 @@ private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> 
         DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
     }
     Box {
-        GroupedRow(index, count, onClick = onOpen, onLongClick = { menu = true }, dividerStart = 68.dp) {
-            SymbolTile(painterResource(R.drawable.ic_database), size = 40.dp, tile = c.iconTile, symbol = c.iconSymbol, corner = 10.4.dp)
+        GroupedRow(index, count, onClick = onOpen, onLongClick = { menu = true }, dividerStart = 74.dp) {
+            SymbolTile(R.drawable.ms_database, size = 44.dp, tile = c.iconTile, symbol = c.iconSymbol, corner = 11.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Text(ref.displayName, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -184,7 +179,7 @@ private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> 
                 )
             }
             if (ref.keyFileName != null) {
-                Icon(painterResource(R.drawable.ic_attach_file), contentDescription = stringResource(R.string.key_file), tint = c.secondaryText, modifier = Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ms_description_outline), contentDescription = stringResource(R.string.key_file), tint = c.secondaryText, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(6.dp))
             }
             Chevron()

@@ -24,9 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -91,7 +88,7 @@ fun EntryScreen(uuid: UUID) {
             if (entry.times.isExpired) {
                 Spacer(Modifier.height(16.dp))
                 GroupedRow(0, 1) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
+                    Icon(painterResource(R.drawable.ms_warning), contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.entry_expired, formatDate(entry.times.expiry)), fontSize = 15.sp, color = c.red)
                 }
@@ -124,8 +121,8 @@ fun EntryScreen(uuid: UUID) {
                 val later = stringResource(R.string.attachments_later)
                 SectionHeader(stringResource(R.string.attachments))
                 entry.attachments.forEachIndexed { i, a ->
-                    GroupedRow(i, entry.attachments.size, onClick = { Toasts.show(later) }, dividerStart = 48.dp) {
-                        Icon(painterResource(R.drawable.ic_attach_file), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(20.dp))
+                    GroupedRow(i, entry.attachments.size, onClick = { Toasts.show(later) }, dividerStart = 52.dp) {
+                        Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(a.name, fontSize = 17.sp, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -166,7 +163,7 @@ private fun Header(entry: KPEntry, customIcon: io.github.soloincode.savekey.core
             }
             if (entry.path.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Folder, contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(13.dp))
+                    Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(entry.path, fontSize = 12.sp, color = c.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -209,7 +206,7 @@ private fun Credentials(entry: KPEntry) {
             else -> ValueRow(stringResource(R.string.url), entry.url, i, rows.size, secret = false, valueColor = SK.colors.accent) {
                 IconButton(onClick = { openUrl(context, entry.url, noBrowser) }, modifier = Modifier.size(40.dp)) {
                     Icon(
-                        painterResource(R.drawable.ic_open_in_new),
+                        painterResource(R.drawable.ms_open_in_new),
                         contentDescription = stringResource(R.string.open_in_browser),
                         tint = SK.colors.accent,
                         modifier = Modifier.size(22.dp),
@@ -272,7 +269,7 @@ private fun SecretRow(label: String, value: String, index: Int, count: Int, show
         }
         IconButton(onClick = { shown = !shown }, modifier = Modifier.size(40.dp)) {
             Icon(
-                painterResource(if (shown) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                painterResource(if (shown) R.drawable.ms_visibility_off_outline else R.drawable.ms_visibility_outline),
                 contentDescription = stringResource(if (shown) R.string.hide_named else R.string.show_named, label),
                 tint = c.accent,
                 modifier = Modifier.size(22.dp),
@@ -286,7 +283,7 @@ private fun SecretRow(label: String, value: String, index: Int, count: Int, show
 private fun CopyButton(label: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
         Icon(
-            painterResource(R.drawable.ic_copy),
+            painterResource(R.drawable.ms_content_copy_outline),
             contentDescription = stringResource(R.string.copy_named, label),
             tint = SK.colors.accent,
             modifier = Modifier.size(20.dp),

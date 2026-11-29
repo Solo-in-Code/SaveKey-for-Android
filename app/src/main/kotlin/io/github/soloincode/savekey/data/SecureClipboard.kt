@@ -22,8 +22,9 @@ import java.util.concurrent.TimeUnit
  * clipboard preview on Android 13+ and cleared after [TIMEOUT_SECONDS] and when the database
  * locks; usernames and URLs are copied without a timer.
  *
- * The timer runs through WorkManager, not a timer inside the app: Android 14 pauses apps in the
- * background, so a timer in SaveKey would not fire until the user came back.
+ * Android 14 pauses apps in the background and Samsung phones delay background jobs, so the
+ * timer runs in [ClipboardClearService] (a short foreground service, as other Android password
+ * managers do), with a WorkManager job as a backup if the service can't run.
  */
 object SecureClipboard {
     const val TIMEOUT_SECONDS = 60
@@ -43,6 +44,7 @@ object SecureClipboard {
         val work = WorkManager.getInstance(app)
         if (sensitive) {
             clearAt = SystemClock.elapsedRealtime() + TIMEOUT_SECONDS * 1000L
+            ClipboardClearService.start(app, TIMEOUT_SECONDS)
             work.enqueueUniqueWork(
                 WORK_NAME,
                 ExistingWorkPolicy.REPLACE,
@@ -52,6 +54,7 @@ object SecureClipboard {
             // A plain copy replaces the secret, so nothing is left to clear.
             clearAt = null
             work.cancelUniqueWork(WORK_NAME)
+            ClipboardClearService.stop(app)
         }
     }
 
@@ -75,20 +78,26 @@ object SecureClipboard {
         clearAt = null
         val app = context.applicationContext
         WorkManager.getInstance(app).cancelUniqueWork(WORK_NAME)
+        ClipboardClearService.stop(app)
         val cm = app.getSystemService(ClipboardManager::class.java) ?: return
         val label = try {
             cm.primaryClipDescription?.label
         } catch (_: Exception) {
             null
         }
-        if (label != null && label != LABEL) return // the user copied something else since
+        // The user copied something else since (only when Android lets SaveKey see it).
+        if (!label.isNullOrEmpty() && label != LABEL) return
+        // An empty clip first, then clear: on some phones (Samsung) clearing alone can bring back
+        // the previous clipboard item, which may be the secret.
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                cm.clearPrimaryClip()
-            } else {
-                cm.setPrimaryClip(ClipData.newPlainText("", ""))
-            }
+            cm.setPrimaryClip(ClipData.newPlainText("", ""))
         } catch (_: Exception) {
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                cm.clearPrimaryClip()
+            } catch (_: Exception) {
+            }
         }
     }
 }

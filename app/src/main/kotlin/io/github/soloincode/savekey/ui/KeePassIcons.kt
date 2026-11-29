@@ -2,168 +2,107 @@
 package io.github.soloincode.savekey.ui
 
 import android.graphics.BitmapFactory
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.automirrored.filled.ListAlt
-import androidx.compose.material.icons.automirrored.filled.NoteAdd
-import androidx.compose.material.icons.filled.AccountBox
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CardMembership
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DesktopMac
-import androidx.compose.material.icons.filled.DesktopWindows
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Drafts
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.EnhancedEncryption
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.FindInPage
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.MoveToInbox
-import androidx.compose.material.icons.filled.OfflineBolt
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.PhoneIphone
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PlayCircleFilled
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Scanner
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SettingsApplications
-import androidx.compose.material.icons.filled.SettingsEthernet
-import androidx.compose.material.icons.filled.SettingsInputAntenna
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Stars
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Unarchive
-import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.VpnKey
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.CustomIcon
 
-/** The 69 standard KeePass icons, matched to Material icons as the iPhone app matches them to SF Symbols. */
+/**
+ * The 69 standard KeePass icons, in the same order and with the same meaning as the iPhone app's
+ * collection (Shared/Icons.swift). The iPhone uses Apple's SF Symbols, which Apple licenses only
+ * for Apple platforms, so Android uses the closest Material Symbols (Apache License 2.0).
+ */
 object KeePassIcons {
-    private val icons: List<ImageVector> = listOf(
-        Icons.Filled.VpnKey, // 0 Key
-        Icons.Filled.Public, // 1 World
-        Icons.Filled.Warning, // 2 Warning
-        Icons.Filled.Dns, // 3 Network server
-        Icons.Filled.Bookmark, // 4 Marked directory
-        Icons.Filled.Forum, // 5 User communication
-        Icons.Filled.Extension, // 6 Parts
-        Icons.AutoMirrored.Filled.ListAlt, // 7 Notepad
-        Icons.Filled.SettingsEthernet, // 8 World socket
-        Icons.Filled.AccountBox, // 9 Identity
-        Icons.Filled.Description, // 10 Paper ready
-        Icons.Filled.PhotoCamera, // 11 Digicam
-        Icons.Filled.SettingsInputAntenna, // 12 IR communication
-        Icons.Filled.VpnKey, // 13 Multi keys
-        Icons.Filled.FlashOn, // 14 Energy
-        Icons.Filled.Scanner, // 15 Scanner
-        Icons.Filled.Stars, // 16 World star
-        Icons.Filled.Album, // 17 CD-ROM
-        Icons.Filled.DesktopWindows, // 18 Monitor
-        Icons.Filled.Email, // 19 E-mail
-        Icons.Filled.Settings, // 20 Configuration
-        Icons.Filled.ContentPaste, // 21 Clipboard ready
-        Icons.AutoMirrored.Filled.NoteAdd, // 22 Paper new
-        Icons.Filled.DesktopMac, // 23 Screen
-        Icons.Filled.OfflineBolt, // 24 Energy careful
-        Icons.Filled.Inbox, // 25 E-mail box
-        Icons.Filled.Save, // 26 Disk
-        Icons.Filled.Storage, // 27 Drive
-        Icons.Filled.FindInPage, // 28 Paper Q
-        Icons.Filled.EnhancedEncryption, // 29 Terminal encrypted
-        Icons.Filled.Code, // 30 Console
-        Icons.Filled.Print, // 31 Printer
-        Icons.Filled.Apps, // 32 Program icons
-        Icons.Filled.PlayCircleFilled, // 33 Run
-        Icons.Filled.Build, // 34 Settings
-        Icons.Filled.Computer, // 35 World computer
-        Icons.Filled.Archive, // 36 Archive
-        Icons.Filled.CreditCard, // 37 Home banking / credit card
-        Icons.Filled.Usb, // 38 Drive Windows
-        Icons.Filled.Schedule, // 39 Clock
-        Icons.Filled.Drafts, // 40 E-mail search
-        Icons.Filled.Flag, // 41 Paper flag
-        Icons.Filled.Memory, // 42 Memory
-        Icons.Filled.Delete, // 43 Recycle bin
-        Icons.AutoMirrored.Filled.InsertDriveFile, // 44 Note
-        Icons.Filled.Cancel, // 45 Expired
-        Icons.Filled.Info, // 46 Info
-        Icons.Filled.MoveToInbox, // 47 Package
-        Icons.Filled.Folder, // 48 Folder
-        Icons.Filled.FolderOpen, // 49 Folder open
-        Icons.Filled.Unarchive, // 50 Folder package
-        Icons.Filled.LockOpen, // 51 Lock open
-        Icons.Filled.Lock, // 52 Paper locked
-        Icons.Filled.CheckCircle, // 53 Checked
-        Icons.Filled.Edit, // 54 Pen
-        Icons.Filled.Image, // 55 Thumbnail
-        Icons.Filled.Book, // 56 Book
-        Icons.AutoMirrored.Filled.List, // 57 List
-        Icons.Filled.VerifiedUser, // 58 User key
-        Icons.Filled.SettingsApplications, // 59 Tool
-        Icons.Filled.Home, // 60 Home
-        Icons.Filled.Star, // 61 Star
-        Icons.Filled.Pets, // 62 Tux
-        Icons.Filled.Spa, // 63 Feather
-        Icons.Filled.PhoneIphone, // 64 Apple
-        Icons.Filled.Language, // 65 Wiki
-        Icons.Filled.AttachMoney, // 66 Money
-        Icons.Filled.CardMembership, // 67 Certificate
-        Icons.Filled.Smartphone, // 68 BlackBerry
+    private val icons: IntArray = intArrayOf(
+        R.drawable.ms_key_vertical, // 0 Key — key.fill
+        R.drawable.ms_language, // 1 World — globe
+        R.drawable.ms_warning, // 2 Warning — exclamationmark.triangle.fill
+        R.drawable.ms_dns, // 3 Network server — server.rack
+        R.drawable.ms_push_pin, // 4 Marked directory — pin.fill
+        R.drawable.ms_forum, // 5 User communication — bubble.left.and.bubble.right.fill
+        R.drawable.ms_extension, // 6 Parts — puzzlepiece.fill
+        R.drawable.ms_sticky_note_2, // 7 Notepad — note.text
+        R.drawable.ms_lan, // 8 World socket — network
+        R.drawable.ms_badge, // 9 Identity — person.text.rectangle.fill
+        R.drawable.ms_description, // 10 Paper ready — doc.text.fill
+        R.drawable.ms_photo_camera, // 11 Digicam — camera.fill
+        R.drawable.ms_sensors, // 12 IR communication — antenna.radiowaves.left.and.right
+        R.drawable.ms_key, // 13 Multi keys — key.horizontal.fill
+        R.drawable.ms_bolt, // 14 Energy — bolt.fill
+        R.drawable.ms_scanner, // 15 Scanner — scanner.fill
+        R.drawable.ms_stars, // 16 World star — star.circle.fill
+        R.drawable.ms_album, // 17 CD-ROM — opticaldisc
+        R.drawable.ms_desktop_windows, // 18 Monitor — display
+        R.drawable.ms_mail, // 19 E-mail — envelope.fill
+        R.drawable.ms_settings, // 20 Configuration — gearshape.fill
+        R.drawable.ms_content_paste, // 21 Clipboard ready — doc.on.clipboard.fill
+        R.drawable.ms_note_add, // 22 Paper new — doc.badge.plus
+        R.drawable.ms_web_asset, // 23 Screen — macwindow
+        R.drawable.ms_offline_bolt, // 24 Energy careful — bolt.trianglebadge.exclamationmark.fill
+        R.drawable.ms_inbox, // 25 E-mail box — tray.full.fill
+        R.drawable.ms_hard_drive, // 26 Disk — internaldrive.fill
+        R.drawable.ms_storage, // 27 Drive — externaldrive.fill
+        R.drawable.ms_find_in_page, // 28 Paper Q — doc.text.magnifyingglass
+        R.drawable.ms_terminal, // 29 Terminal encrypted — terminal.fill
+        R.drawable.ms_code, // 30 Console — chevron.left.forwardslash.chevron.right
+        R.drawable.ms_print, // 31 Printer — printer.fill
+        R.drawable.ms_apps, // 32 Program icons — square.grid.3x3.fill
+        R.drawable.ms_smart_display, // 33 Run — play.rectangle.fill
+        R.drawable.ms_build, // 34 Settings — wrench.and.screwdriver.fill
+        R.drawable.ms_computer, // 35 World computer — desktopcomputer
+        R.drawable.ms_archive, // 36 Archive — archivebox.fill
+        R.drawable.ms_credit_card, // 37 Home banking — creditcard.fill
+        R.drawable.ms_usb, // 38 Drive Windows — externaldrive.connected.to.line.below.fill
+        R.drawable.ms_schedule, // 39 Clock — clock.fill
+        R.drawable.ms_drafts, // 40 E-mail search — envelope.open.fill
+        R.drawable.ms_flag, // 41 Paper flag — flag.fill
+        R.drawable.ms_memory, // 42 Memory — memorychip.fill
+        R.drawable.ms_delete, // 43 Recycle bin — trash.fill
+        R.drawable.ms_article, // 44 Note — note
+        R.drawable.ms_cancel, // 45 Expired — xmark.circle.fill
+        R.drawable.ms_info, // 46 Info — info.circle.fill
+        R.drawable.ms_package_2, // 47 Package — shippingbox.fill
+        R.drawable.ms_folder, // 48 Folder — folder.fill
+        R.drawable.ms_folder_open, // 49 Folder open — folder
+        R.drawable.ms_inventory_2, // 50 Folder package — archivebox
+        R.drawable.ms_lock_open, // 51 Lock open — lock.open.fill
+        R.drawable.ms_lock, // 52 Paper locked — lock.doc.fill
+        R.drawable.ms_check_circle, // 53 Checked — checkmark.circle.fill
+        R.drawable.ms_edit, // 54 Pen — pencil
+        R.drawable.ms_image, // 55 Thumbnail — photo.fill
+        R.drawable.ms_menu_book, // 56 Book — book.fill
+        R.drawable.ms_format_list_bulleted, // 57 List — list.bullet
+        R.drawable.ms_passkey, // 58 User key — person.badge.key.fill
+        R.drawable.ms_handyman, // 59 Tool — hammer.fill
+        R.drawable.ms_home, // 60 Home — house.fill
+        R.drawable.ms_star, // 61 Star — star.fill
+        R.drawable.ms_pets, // 62 Tux — pawprint.fill
+        R.drawable.ms_eco, // 63 Feather — leaf.fill
+        R.drawable.ms_phone_iphone, // 64 Apple — applelogo (Apple's logo can't be used; a phone instead)
+        R.drawable.ms_public, // 65 Wiki — w.circle.fill
+        R.drawable.ms_monetization_on, // 66 Money — dollarsign.circle.fill
+        R.drawable.ms_verified, // 67 Certificate — checkmark.seal.fill
+        R.drawable.ms_smartphone, // 68 BlackBerry — candybarphone
     )
 
-    fun forId(id: Int): ImageVector = icons.getOrElse(id) { Icons.Filled.VpnKey }
+    @DrawableRes
+    fun forId(id: Int): Int = if (id in icons.indices) icons[id] else R.drawable.ms_key_vertical
 }
 
 /**
@@ -171,7 +110,7 @@ object KeePassIcons {
  * slate in light mode, slate on orange in dark mode. Custom icons keep a neutral backdrop.
  */
 @Composable
-fun KeePassIcon(iconId: Int, customIcon: CustomIcon?, size: Dp = 34.dp, dimmed: Boolean = false) {
+fun KeePassIcon(iconId: Int, customIcon: CustomIcon?, size: Dp = 36.dp, dimmed: Boolean = false) {
     val c = SK.colors
     val image: ImageBitmap? = remember(customIcon) {
         customIcon?.let { icon ->
@@ -193,21 +132,15 @@ fun KeePassIcon(iconId: Int, customIcon: CustomIcon?, size: Dp = 34.dp, dimmed: 
         if (image != null) {
             Image(image, contentDescription = null, modifier = Modifier.size(size * 0.78f))
         } else {
-            Icon(KeePassIcons.forId(iconId), contentDescription = null, tint = c.iconSymbol, modifier = Modifier.size(size * 0.56f))
+            Icon(painterResource(KeePassIcons.forId(iconId)), contentDescription = null, tint = c.iconSymbol, modifier = Modifier.size(size * 0.6f))
         }
     }
 }
 
 /** A tile with any symbol (database list, unlock header). */
 @Composable
-fun SymbolTile(
-    painter: androidx.compose.ui.graphics.painter.Painter,
-    size: Dp,
-    tile: androidx.compose.ui.graphics.Color,
-    symbol: androidx.compose.ui.graphics.Color,
-    corner: Dp,
-) {
+fun SymbolTile(@DrawableRes icon: Int, size: Dp, tile: Color, symbol: Color, corner: Dp) {
     Box(Modifier.size(size).background(tile, RoundedCornerShape(corner)), contentAlignment = Alignment.Center) {
-        Icon(painter, contentDescription = null, tint = symbol, modifier = Modifier.size(size * 0.55f))
+        Icon(painterResource(icon), contentDescription = null, tint = symbol, modifier = Modifier.size(size * 0.58f))
     }
 }

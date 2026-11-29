@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <resources>
-    <!-- Window theme only; the screens themselves use the Compose theme in ui/Theme.kt. -->
+    <!-- Window theme only; the screens use the Compose theme in ui/Theme.kt. Dark mode: values-night. -->
     <style name="Theme.SaveKey" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/screen_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- SaveKey has its own dark colours: Android (or Samsung's "dark mode for apps") must not recolour it. -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 
-    <!-- Same as the screens: light grey in light mode, slate in dark mode (values-night). -->
     <color name="screen_background">#FFF2F2F7</color>
 </resources>

@@ -18,12 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -79,11 +74,18 @@ fun GroupScreen(uuid: UUID) {
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = c.background,
         topBar = {
-            LargeTitleBar(title, scroll, showBack = !isRoot) {
-                IconButton(onClick = { Session.lock(context) }) {
-                    Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.lock))
-                }
-            }
+            LargeTitleBar(
+                title,
+                scroll,
+                navigation = {
+                    // The top group shows the lock button where other groups show "back", as on iPhone.
+                    if (isRoot) {
+                        GlassButton(R.drawable.ms_lock, stringResource(R.string.lock)) { Session.lock(context) }
+                    } else {
+                        BackButton()
+                    }
+                },
+            )
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
@@ -112,7 +114,7 @@ fun GroupScreen(uuid: UUID) {
                     item {
                         Spacer(Modifier.height(8.dp))
                         GroupedRow(0, 1) {
-                            Icon(Icons.Filled.Lock, contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(16.dp))
+                            Icon(painterResource(R.drawable.ms_lock), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.read_only_notice), fontSize = 13.sp, color = c.secondaryText)
                         }
@@ -147,12 +149,12 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
         Modifier
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .fillMaxWidth()
-            .height(38.dp)
-            .background(c.searchFill, RoundedCornerShape(10.dp))
-            .padding(horizontal = 8.dp),
+            .height(44.dp)
+            .background(c.searchFill, RoundedCornerShape(50))
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Search, contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(20.dp))
+        Icon(painterResource(R.drawable.ms_search), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(6.dp))
         BasicTextField(
             value = query,
@@ -171,7 +173,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
         )
         if (query.isNotEmpty()) {
             IconButton(onClick = { onChange("") }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Filled.Cancel, contentDescription = stringResource(R.string.clear_search), tint = c.tertiaryText, modifier = Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ms_cancel), contentDescription = stringResource(R.string.clear_search), tint = c.tertiaryText, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -186,7 +188,7 @@ private fun EmptyGroup(isRecycleBin: Boolean) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            if (isRecycleBin) Icons.Filled.Delete else Icons.Filled.Inbox,
+            painterResource(if (isRecycleBin) R.drawable.ms_delete else R.drawable.ms_inbox_outline),
             contentDescription = null,
             tint = c.tertiaryText,
             modifier = Modifier.size(40.dp),

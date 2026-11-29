@@ -69,7 +69,7 @@ fun EntryRow(
     val usernameLabel = stringResource(R.string.username)
     val passwordLabel = stringResource(R.string.password)
     Box {
-        GroupedRow(index, count, onClick = onClick, onLongClick = { menu = true }, dividerStart = 62.dp) {
+        GroupedRow(index, count, onClick = onClick, onLongClick = { menu = true }, dividerStart = 64.dp) {
             KeePassIcon(entry.iconID, customIcon, size = 34.dp, dimmed = expired)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -87,7 +87,7 @@ fun EntryRow(
             }
             if (entry.attachments.isNotEmpty()) {
                 Icon(
-                    painterResource(R.drawable.ic_attach_file),
+                    painterResource(R.drawable.ms_attach_file),
                     contentDescription = null,
                     tint = c.secondaryText,
                     modifier = Modifier.size(14.dp),
@@ -122,7 +122,7 @@ fun EntryRow(
 @Composable
 fun GroupRow(group: KPGroup, customIcon: CustomIcon?, index: Int, count: Int, onClick: () -> Unit) {
     val c = SK.colors
-    GroupedRow(index, count, onClick = onClick, dividerStart = 62.dp) {
+    GroupedRow(index, count, onClick = onClick, dividerStart = 64.dp) {
         KeePassIcon(group.iconID, customIcon, size = 34.dp)
         Spacer(Modifier.width(12.dp))
         Text(

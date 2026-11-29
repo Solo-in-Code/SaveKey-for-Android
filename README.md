@@ -24,6 +24,10 @@ The engine uses Android's built-in AES, SHA and HMAC, and [Bouncy Castle](https:
 for ChaCha20, Salsa20 and Argon2. Argon2 can later be swapped for faster native code through
 `Argon2.implementation` without touching the rest of the engine.
 
+Icons are [Material Symbols](https://github.com/google/material-design-icons) (Apache License 2.0,
+see `third_party/material-symbols/`), matched one by one to the iPhone app's icons. The iPhone
+app uses Apple's SF Symbols, which Apple allows only in apps for Apple devices.
+
 ## Building
 
 Open the folder in Android Studio, or from a terminal:
