@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.ui
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,23 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,21 +41,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.CompositeKey
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.Kdbx
 import io.github.soloincode.savekey.core.KdbxException
-import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Files
 import io.github.soloincode.savekey.data.Session
@@ -67,7 +68,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnlockScreen(uri: String) {
     val context = LocalContext.current
@@ -76,25 +76,27 @@ fun UnlockScreen(uri: String) {
         LaunchedEffect(Unit) { Session.back(context) }
         return
     }
+    val c = SK.colors
     val scope = rememberCoroutineScope()
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var keyFile by remember { mutableStateOf(ref.keyFileUri) }
     var keyFileName by remember { mutableStateOf(ref.keyFileName) }
-    var rememberKey by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
+    val canUnlock = !busy && (password.isNotEmpty() || keyFile != null)
 
     val keyPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
         if (picked != null) {
             keyFile = picked
             keyFileName = Files.displayName(context, picked)
+            error = null
         }
     }
 
     fun unlock() {
-        if (busy || (password.isEmpty() && keyFile == null)) return
+        if (!canUnlock) return
         busy = true
         error = null
         val pw = password
@@ -106,10 +108,10 @@ fun UnlockScreen(uri: String) {
                     val keyData = keyUri?.let { Files.readBytes(context, it) }
                     open(data, pw, keyData)
                 }
-                var updated: DatabaseRef = ref
-                val wanted = if (rememberKey) keyUri else null
-                if (wanted != ref.keyFileUri) updated = DatabaseStore.setKeyFile(ref, wanted)
-                DatabaseStore.touch(updated)
+                // Key files are remembered, as with the iPhone app's default setting.
+                var updated = ref
+                if (keyUri != ref.keyFileUri) updated = DatabaseStore.setKeyFile(ref, keyUri)
+                updated = DatabaseStore.touch(updated)
                 password = ""
                 Session.unlocked(updated, db)
             } catch (e: KdbxException) {
@@ -137,106 +139,112 @@ fun UnlockScreen(uri: String) {
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.unlock)) },
-                navigationIcon = { BackButton() },
-            )
-        },
+        containerColor = c.background,
+        topBar = { InlineTitleBar(stringResource(R.string.unlock)) },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
-            Text(
-                stringResource(R.string.unlock_named, ref.name),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Spacer(Modifier.height(16.dp))
+            // Header: lock tile, database name and file name
+            GroupedRow(0, 1) {
+                SymbolTile(rememberVectorPainter(Icons.Filled.Lock), size = 48.dp, tile = c.accent, symbol = Color.White, corner = 12.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                    Text(ref.displayName, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(ref.name, fontSize = 12.sp, color = c.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
 
-            OutlinedTextField(
-                value = password,
-                onValueChange = {
-                    password = it
-                    error = null
-                },
-                label = { Text(stringResource(R.string.password)) },
-                singleLine = true,
-                enabled = !busy,
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { unlock() }),
-                trailingIcon = {
-                    IconButton(onClick = { showPassword = !showPassword }) {
-                        Icon(
-                            painterResource(if (showPassword) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-                            contentDescription = stringResource(if (showPassword) R.string.hide_password else R.string.show_password),
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-
-            // Key file
-            Text(stringResource(R.string.key_file), style = MaterialTheme.typography.labelLarge)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { keyPicker.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                    Icon(painterResource(R.drawable.ic_attach_file), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        keyFileName ?: stringResource(R.string.choose_key_file),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            SectionHeader(stringResource(R.string.master_key))
+            GroupedRow(0, 2) {
+                BasicTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        error = null
+                    },
+                    singleLine = true,
+                    enabled = !busy,
+                    textStyle = TextStyle(fontSize = 17.sp, color = c.text),
+                    cursorBrush = SolidColor(c.accent),
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { unlock() }),
+                    modifier = Modifier.weight(1f).focusRequester(focus),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (password.isEmpty()) Text(stringResource(R.string.password), fontSize = 17.sp, color = c.tertiaryText)
+                            inner()
+                        }
+                    },
+                )
+                IconButton(onClick = { showPassword = !showPassword }, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        painterResource(if (showPassword) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                        contentDescription = stringResource(if (showPassword) R.string.hide_password else R.string.show_password),
+                        tint = c.secondaryText,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
+            }
+            GroupedRow(1, 2) {
+                Icon(Icons.Filled.Description, contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    keyFileName ?: stringResource(R.string.no_key_file),
+                    fontSize = 17.sp,
+                    color = if (keyFileName == null) c.secondaryText else c.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 if (keyFile != null) {
                     IconButton(onClick = {
                         keyFile = null
                         keyFileName = null
-                    }, enabled = !busy) {
-                        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.remove_key_file))
+                    }, enabled = !busy, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Filled.Cancel, contentDescription = stringResource(R.string.remove_key_file), tint = c.tertiaryText, modifier = Modifier.size(20.dp))
+                    }
+                }
+                TextButton(onClick = { keyPicker.launch(arrayOf("*/*")) }, enabled = !busy) {
+                    Text(stringResource(R.string.choose), fontSize = 17.sp, color = c.accent)
+                }
+            }
+
+            error?.let { message ->
+                Spacer(Modifier.height(24.dp))
+                GroupedRow(0, 1) {
+                    Icon(Icons.Filled.Warning, contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(message, fontSize = 17.sp, color = c.red, modifier = Modifier.weight(1f))
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            GroupedRow(0, 1, onClick = if (canUnlock) ({ unlock() }) else null) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    if (busy) {
+                        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = c.secondaryText)
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(R.string.unlocking), fontSize = 17.sp, color = c.secondaryText)
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.unlock),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (canUnlock) c.accent else c.tertiaryText,
+                        )
                     }
                 }
             }
-            if (keyFile != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = rememberKey, onCheckedChange = { rememberKey = it }, enabled = !busy)
-                    Text(stringResource(R.string.remember_key_file), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-
-            error?.let {
-                Text(
-                    stringResource(R.string.could_not_open_database) + "\n" + it,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = { unlock() },
-                enabled = !busy && (password.isNotEmpty() || keyFile != null),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.unlocking))
-                } else {
-                    Text(stringResource(R.string.unlock))
-                }
-            }
+            Spacer(Modifier.height(32.dp))
         }
     }
 }

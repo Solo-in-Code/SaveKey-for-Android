@@ -1,38 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.ui
 
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,13 +41,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
@@ -61,7 +63,9 @@ import kotlinx.coroutines.launch
 fun DatabasesScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val c = SK.colors
     var toRemove by remember { mutableStateOf<DatabaseRef?>(null) }
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -75,49 +79,37 @@ fun DatabasesScreen() {
             }
         }
     }
+    // KeePass files have no standard type, so every file is offered and checked after.
+    val openDatabase = { picker.launch(arrayOf("*/*")) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.databases)) }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.open_existing_database)) },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                // KeePass files have no standard type, so every file is offered and checked after.
-                onClick = { picker.launch(arrayOf("*/*")) },
-            )
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = c.background,
+        topBar = {
+            LargeTitleBar(stringResource(R.string.databases), scroll, showBack = false) {
+                IconButton(onClick = openDatabase) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.open_existing_database))
+                }
+            }
         },
     ) { padding ->
-        if (DatabaseStore.databases.isEmpty()) {
-            Column(
-                Modifier.fillMaxSize().padding(padding).padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Image(
-                    painter = painterResource(R.mipmap.ic_launcher),
-                    contentDescription = null,
-                    modifier = Modifier.size(88.dp).clip(RoundedCornerShape(20.dp)),
-                )
-                Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.no_databases_yet), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.no_databases_text),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        val list = DatabaseStore.databases
+        if (list.isEmpty()) {
+            EmptyDatabases(Modifier.padding(padding), openDatabase)
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-                items(DatabaseStore.databases, key = { it.uri.toString() }) { ref ->
+                item { Spacer(Modifier.height(16.dp)) }
+                itemsIndexed(list, key = { _, ref -> ref.uri.toString() }) { i, ref ->
                     DatabaseRow(
                         ref = ref,
+                        index = i,
+                        count = list.size,
                         onOpen = { Session.push(Screen.Unlock(ref.uri.toString())) },
                         onRemove = { toRemove = ref },
                     )
-                    HorizontalDivider()
                 }
+                item { SectionFooter(stringResource(R.string.databases_footer)) }
+                item { Spacer(Modifier.height(32.dp)) }
             }
         }
     }
@@ -126,12 +118,12 @@ fun DatabasesScreen() {
         AlertDialog(
             onDismissRequest = { toRemove = null },
             title = { Text(stringResource(R.string.remove_from_list_question)) },
-            text = { Text(stringResource(R.string.remove_from_list_text)) },
+            text = { Text(stringResource(R.string.remove_from_list_text, ref.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     DatabaseStore.remove(ref)
                     toRemove = null
-                }) { Text(stringResource(R.string.remove)) }
+                }) { Text(stringResource(R.string.remove), color = c.red) }
             },
             dismissButton = { TextButton(onClick = { toRemove = null }) { Text(stringResource(R.string.cancel)) } },
         )
@@ -139,35 +131,72 @@ fun DatabasesScreen() {
 }
 
 @Composable
-private fun DatabaseRow(ref: DatabaseRef, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit) {
+    val c = SK.colors
+    Column(
+        modifier.fillMaxSize().padding(horizontal = 40.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.size(130.dp))
+        Spacer(Modifier.height(20.dp))
+        Text(stringResource(R.string.no_databases_yet), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.text)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.no_databases_text),
+            fontSize = 17.sp,
+            color = c.secondaryText,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = onOpen,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = androidx.compose.ui.graphics.Color.White),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+        ) {
+            Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.open_existing_database), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val c = SK.colors
     var menu by remember { mutableStateOf(false) }
-    val keyFileName = ref.keyFileName
-    ListItem(
-        modifier = Modifier.clickable(onClick = onOpen),
-        headlineContent = { Text(ref.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = if (keyFileName != null) {
-            { Text(stringResource(R.string.with_key_file, keyFileName), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        } else {
-            null
-        },
-        leadingContent = {
-            Icon(painterResource(R.drawable.ic_database), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        },
-        trailingContent = {
-            Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.remove_from_list)) },
-                        onClick = {
-                            menu = false
-                            onRemove()
-                        },
-                    )
-                }
+    val opened = ref.lastOpened?.let {
+        DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+    }
+    Box {
+        GroupedRow(index, count, onClick = onOpen, onLongClick = { menu = true }, dividerStart = 68.dp) {
+            SymbolTile(painterResource(R.drawable.ic_database), size = 40.dp, tile = c.iconTile, symbol = c.iconSymbol, corner = 10.4.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                Text(ref.displayName, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(ref.name, opened).joinToString(" · "),
+                    fontSize = 12.sp,
+                    color = c.secondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-        },
-    )
+            if (ref.keyFileName != null) {
+                Icon(painterResource(R.drawable.ic_attach_file), contentDescription = stringResource(R.string.key_file), tint = c.secondaryText, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Chevron()
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_from_list), color = c.red) },
+                onClick = {
+                    menu = false
+                    onRemove()
+                },
+            )
+        }
+    }
 }

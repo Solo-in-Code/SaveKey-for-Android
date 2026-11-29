@@ -3,10 +3,11 @@
 <resources>
     <!-- Window theme only; the screens themselves use the Compose theme in ui/Theme.kt. -->
     <style name="Theme.SaveKey" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/slate</item>
+        <item name="android:windowBackground">@color/screen_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <color name="slate">#FF283438</color>
+    <!-- Same as the screens: light grey in light mode, slate in dark mode (values-night). -->
+    <color name="screen_background">#FFF2F2F7</color>
 </resources>

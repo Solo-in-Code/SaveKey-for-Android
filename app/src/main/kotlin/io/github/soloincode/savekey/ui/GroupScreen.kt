@@ -2,30 +2,52 @@
 package io.github.soloincode.savekey.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.core.KPGroup
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import java.util.UUID
@@ -34,68 +56,152 @@ import java.util.UUID
 @Composable
 fun GroupScreen(uuid: UUID) {
     val context = LocalContext.current
+    val c = SK.colors
     val db = Session.database ?: return
     val group = db.group(uuid)
     if (group == null) {
         LaunchedEffect(uuid) { Session.back(context) }
         return
     }
+    var query by rememberSaveable(uuid) { mutableStateOf("") }
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val isRoot = group === db.root
     val bin = db.recycleBin
     val isBin = group === bin
-    // Groups by name, the Recycle Bin last; then entries by title.
-    val groups = group.groups.sortedWith(
-        compareBy<io.github.soloincode.savekey.core.KPGroup> { it === bin }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
-    )
+    // Groups by name with the Recycle Bin last, then entries by title, as on iPhone.
+    val groups = group.groups.sortedWith(compareBy<KPGroup> { it === bin }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     val entries = sortedEntries(group.entries)
-    val title = if (isRoot) db.meta.databaseName.ifEmpty { Session.ref?.name ?: group.name } else group.name
+    val title = if (isRoot) db.meta.databaseName.ifEmpty { Session.ref?.displayName ?: group.name } else group.name
+    val searching = query.isNotBlank()
+    val results = if (searching) sortedEntries(db.search(query)) else emptyList()
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = c.background,
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { if (!isRoot) BackButton() },
-                actions = {
-                    IconButton(onClick = { Session.push(Screen.Search) }) {
-                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
-                    }
-                    IconButton(onClick = { Session.lock(context) }) {
-                        Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.lock))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        if (groups.isEmpty() && entries.isEmpty()) {
-            EmptyMessage(
-                stringResource(if (isBin) R.string.recycle_bin_is_empty else R.string.this_group_is_empty),
-                Modifier.padding(padding),
-            )
-            return@Scaffold
-        }
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            if (isRoot) {
-                item {
-                    Text(
-                        stringResource(R.string.read_only_notice),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
+            LargeTitleBar(title, scroll, showBack = !isRoot) {
+                IconButton(onClick = { Session.lock(context) }) {
+                    Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.lock))
                 }
             }
-            items(groups, key = { "g" + it.uuid }) { g ->
-                GroupRow(g, isRecycleBin = g === bin) { Session.push(Screen.Group(g.uuid)) }
-                HorizontalDivider()
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item { SearchField(query) { query = it } }
+
+            if (searching) {
+                if (results.isEmpty()) {
+                    item { CenteredNote(stringResource(R.string.no_matching_entries)) }
+                } else {
+                    item {
+                        SectionHeader(
+                            if (results.size == 1) stringResource(R.string.one_result)
+                            else stringResource(R.string.n_results, results.size),
+                        )
+                    }
+                    itemsIndexed(results, key = { _, e -> "r" + e.uuid }) { i, e ->
+                        // Second line: username and where the entry is.
+                        val where = listOf(e.userName, e.path).filter { it.isNotEmpty() }.joinToString(" · ")
+                        EntryRow(e, db.meta.customIcon(e.customIconUUID), i, results.size, subtitle = where) {
+                            Session.push(Screen.Entry(e.uuid))
+                        }
+                    }
+                }
+            } else {
+                if (isRoot) {
+                    item {
+                        Spacer(Modifier.height(8.dp))
+                        GroupedRow(0, 1) {
+                            Icon(Icons.Filled.Lock, contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.read_only_notice), fontSize = 13.sp, color = c.secondaryText)
+                        }
+                    }
+                }
+                if (groups.isEmpty() && entries.isEmpty()) {
+                    item { EmptyGroup(isBin) }
+                }
+                if (groups.isNotEmpty()) {
+                    item { SectionHeader(stringResource(R.string.groups)) }
+                    itemsIndexed(groups, key = { _, g -> "g" + g.uuid }) { i, g ->
+                        GroupRow(g, db.meta.customIcon(g.customIconUUID), i, groups.size) { Session.push(Screen.Group(g.uuid)) }
+                    }
+                }
+                if (entries.isNotEmpty()) {
+                    item { SectionHeader(stringResource(R.string.entries)) }
+                    itemsIndexed(entries, key = { _, e -> "e" + e.uuid }) { i, e ->
+                        EntryRow(e, db.meta.customIcon(e.customIconUUID), i, entries.size) { Session.push(Screen.Entry(e.uuid)) }
+                    }
+                }
             }
-            items(entries, key = { "e" + it.uuid }) { e ->
-                EntryRow(e) { Session.push(Screen.Entry(e.uuid)) }
-                HorizontalDivider()
+            item { Spacer(Modifier.height(40.dp)) }
+        }
+    }
+}
+
+/** The grey rounded search box under the title, like the iPhone's search bar. */
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit) {
+    val c = SK.colors
+    Row(
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .fillMaxWidth()
+            .height(38.dp)
+            .background(c.searchFill, RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Search, contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        BasicTextField(
+            value = query,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = TextStyle(fontSize = 17.sp, color = c.text),
+            cursorBrush = SolidColor(c.accent),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            modifier = Modifier.weight(1f),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) Text(stringResource(R.string.search_all_entries), fontSize = 17.sp, color = c.secondaryText)
+                    inner()
+                }
+            },
+        )
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { onChange("") }, modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Filled.Cancel, contentDescription = stringResource(R.string.clear_search), tint = c.tertiaryText, modifier = Modifier.size(18.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun EmptyGroup(isRecycleBin: Boolean) {
+    val c = SK.colors
+    Column(
+        Modifier.fillMaxWidth().padding(top = 120.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            if (isRecycleBin) Icons.Filled.Delete else Icons.Filled.Inbox,
+            contentDescription = null,
+            tint = c.tertiaryText,
+            modifier = Modifier.size(40.dp),
+        )
+        Text(
+            stringResource(if (isRecycleBin) R.string.recycle_bin_is_empty else R.string.this_group_is_empty),
+            fontSize = 17.sp,
+            color = c.secondaryText,
+        )
+    }
+}
+
+@Composable
+private fun CenteredNote(text: String) {
+    Box(Modifier.fillMaxWidth().padding(top = 80.dp), contentAlignment = Alignment.Center) {
+        Text(text, fontSize = 17.sp, color = SK.colors.secondaryText)
     }
 }

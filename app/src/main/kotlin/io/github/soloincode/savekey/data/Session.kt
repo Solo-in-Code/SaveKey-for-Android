@@ -15,7 +15,6 @@ sealed interface Screen {
     data object Databases : Screen
     data class Unlock(val uri: String) : Screen
     data class Group(val uuid: UUID) : Screen
-    data object Search : Screen
     data class Entry(val uuid: UUID) : Screen
 }
 
@@ -65,7 +64,7 @@ object Session {
         ref = null
         backStack.clear()
         backStack.add(Screen.Databases)
-        SecureClipboard.clearIfOwned(context)
+        SecureClipboard.clearPending(context)
     }
 
     fun onBackground() {
@@ -73,6 +72,7 @@ object Session {
     }
 
     fun onForeground(context: Context) {
+        SecureClipboard.clearIfOverdue(context)
         val since = backgroundedAt ?: return
         backgroundedAt = null
         val seconds = (SystemClock.elapsedRealtime() - since) / 1000

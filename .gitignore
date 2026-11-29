@@ -19,3 +19,6 @@ keystore.properties
 # Python
 __pycache__/
 *.pyc
+
+# The shared debug key (test builds only) so each new test APK installs as an update
+!app/debug.keystore

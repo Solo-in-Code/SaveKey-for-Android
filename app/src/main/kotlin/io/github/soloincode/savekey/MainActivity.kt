@@ -21,7 +21,6 @@ import io.github.soloincode.savekey.ui.DatabasesScreen
 import io.github.soloincode.savekey.ui.EntryScreen
 import io.github.soloincode.savekey.ui.GroupScreen
 import io.github.soloincode.savekey.ui.SaveKeyTheme
-import io.github.soloincode.savekey.ui.SearchScreen
 import io.github.soloincode.savekey.ui.ToastHost
 import io.github.soloincode.savekey.ui.UnlockScreen
 
@@ -33,6 +32,7 @@ class MainActivity : ComponentActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         DatabaseStore.init(this)
+        NativeArgon2.install()
         setContent {
             SaveKeyTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -63,7 +63,6 @@ private fun AppRoot() {
             Screen.Databases -> DatabasesScreen()
             is Screen.Unlock -> UnlockScreen(screen.uri)
             is Screen.Group -> GroupScreen(screen.uuid)
-            Screen.Search -> SearchScreen()
             is Screen.Entry -> EntryScreen(screen.uuid)
         }
         ToastHost()

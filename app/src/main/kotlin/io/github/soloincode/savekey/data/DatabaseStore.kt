@@ -18,7 +18,12 @@ data class DatabaseRef(
     val name: String,
     val keyFileUri: Uri? = null,
     val keyFileName: String? = null,
-)
+    /** When it was last unlocked (milliseconds since 1970), for "2 hours ago". */
+    val lastOpened: Long? = null,
+) {
+    /** The name shown in lists: the file name without ".kdbx". */
+    val displayName: String get() = name.removeSuffix(".kdbx").removeSuffix(".KDBX").ifEmpty { name }
+}
 
 /**
  * The list of databases on the start screen. Files are reached through Android's file picker
@@ -84,13 +89,14 @@ object DatabaseStore {
         return updated
     }
 
-    /** Moves [ref] to the top of the list (most recently used first). */
-    fun touch(ref: DatabaseRef) {
+    /** Records that [ref] was just unlocked and moves it to the top of the list. */
+    fun touch(ref: DatabaseRef): DatabaseRef {
+        val updated = ref.copy(lastOpened = System.currentTimeMillis())
         val i = databases.indexOfFirst { it.uri == ref.uri }
-        if (i > 0) {
-            databases.add(0, databases.removeAt(i))
-            persist()
-        }
+        if (i >= 0) databases.removeAt(i)
+        databases.add(0, updated)
+        persist()
+        return updated
     }
 
     private fun load(): List<DatabaseRef> {
@@ -104,6 +110,7 @@ object DatabaseStore {
                     name = o.optString("name"),
                     keyFileUri = o.optString("keyFile").takeIf { it.isNotEmpty() }?.let(Uri::parse),
                     keyFileName = o.optString("keyFileName").takeIf { it.isNotEmpty() },
+                    lastOpened = o.optLong("lastOpened", 0L).takeIf { it > 0L },
                 )
             }
         } catch (_: Exception) {
@@ -119,7 +126,8 @@ object DatabaseStore {
                     .put("uri", d.uri.toString())
                     .put("name", d.name)
                     .put("keyFile", d.keyFileUri?.toString() ?: "")
-                    .put("keyFileName", d.keyFileName ?: ""),
+                    .put("keyFileName", d.keyFileName ?: "")
+                    .put("lastOpened", d.lastOpened ?: 0L),
             )
         }
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
