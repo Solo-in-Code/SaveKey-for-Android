@@ -46,6 +46,7 @@ object SecureClipboard {
             ClipboardLog.add(app, "Secret copied (Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER})")
             clearAt = SystemClock.elapsedRealtime() + TIMEOUT_SECONDS * 1000L
             lastSecretCopy = System.currentTimeMillis()
+            setPending(app, true)
             ClipboardClearService.start(app, TIMEOUT_SECONDS)
             work.enqueueUniqueWork(
                 WORK_NAME,
@@ -55,6 +56,7 @@ object SecureClipboard {
         } else {
             // A plain copy replaces the secret, so nothing is left to clear.
             clearAt = null
+            setPending(app, false)
             work.cancelUniqueWork(WORK_NAME)
             ClipboardClearService.stop(app)
         }
@@ -72,6 +74,19 @@ object SecureClipboard {
         if (due != null && SystemClock.elapsedRealtime() >= due) clear(context, "back in SaveKey, time was up")
         checkAfterReturn(context)
     }
+
+    /**
+     * Whether a copied secret still waits to be cleared. Kept on the phone (not only in memory),
+     * so the backup job knows the answer even if Android restarted SaveKey in between.
+     */
+    private fun setPending(context: Context, pending: Boolean) {
+        context.getSharedPreferences("clipboard", Context.MODE_PRIVATE).edit().putBoolean("pending", pending).commit()
+    }
+
+    internal fun isPending(context: Context): Boolean =
+        context.getSharedPreferences("clipboard", Context.MODE_PRIVATE).getBoolean("pending", false)
+
+    private val isSamsung: Boolean get() = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 
     /** When the last secret was copied (milliseconds since 1970), for the test log. */
     private var lastSecretCopy = 0L
@@ -105,6 +120,7 @@ object SecureClipboard {
     internal fun clear(context: Context, reason: String) {
         clearAt = null
         val app = context.applicationContext
+        setPending(app, false)
         ClipboardLog.add(app, "Clearing: $reason")
         WorkManager.getInstance(app).cancelUniqueWork(WORK_NAME)
         ClipboardClearService.stop(app)
@@ -119,21 +135,33 @@ object SecureClipboard {
             ClipboardLog.add(app, "Skipped: clipboard holds something else (label \"$label\")")
             return
         }
-        // An empty clip first, then clear: on some phones (Samsung) clearing alone can bring back
-        // the previous clipboard item, which may be the secret.
         val steps = mutableListOf("seen: ${if (label == null) "not visible" else "SaveKey's copy"}")
-        try {
-            cm.setPrimaryClip(ClipData.newPlainText("", ""))
-            steps.add("empty clip set")
-        } catch (e: Exception) {
-            steps.add("empty clip FAILED (${e.javaClass.simpleName})")
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (isSamsung) {
+            // Samsung keeps its own clipboard history, which apps can't delete from, and pastes its
+            // newest item even after the clipboard is cleared; an empty text is not kept there.
+            // A blank space becomes the newest item instead, so Paste and the keyboard's
+            // suggestion give a blank, not the password (1Password does the same).
             try {
-                cm.clearPrimaryClip()
-                steps.add("cleared")
+                cm.setPrimaryClip(ClipData.newPlainText("", " "))
+                steps.add("blank space set (Samsung)")
             } catch (e: Exception) {
-                steps.add("clear FAILED (${e.javaClass.simpleName})")
+                steps.add("blank space FAILED (${e.javaClass.simpleName})")
+            }
+        } else {
+            // An empty clip first, then clear.
+            try {
+                cm.setPrimaryClip(ClipData.newPlainText("", ""))
+                steps.add("empty clip set")
+            } catch (e: Exception) {
+                steps.add("empty clip FAILED (${e.javaClass.simpleName})")
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    cm.clearPrimaryClip()
+                    steps.add("cleared")
+                } catch (e: Exception) {
+                    steps.add("clear FAILED (${e.javaClass.simpleName})")
+                }
             }
         }
         ClipboardLog.add(app, steps.joinToString(", "))
@@ -143,7 +171,11 @@ object SecureClipboard {
 /** Runs [SecureClipboard.TIMEOUT_SECONDS] after a secret was copied, even if SaveKey is paused. */
 class ClearClipboardWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        SecureClipboard.clear(applicationContext, "background job (WorkManager)")
+        // The countdown service usually got there first; clearing twice would add a second
+        // blank item to Samsung's clipboard history.
+        if (SecureClipboard.isPending(applicationContext)) {
+            SecureClipboard.clear(applicationContext, "background job (WorkManager)")
+        }
         return Result.success()
     }
 }
