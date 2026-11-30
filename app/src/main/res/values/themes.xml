@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <resources>
-    <!-- Window theme only; the screens use the Compose theme in ui/Theme.kt. Dark mode: values-night. -->
-    <style name="Theme.SaveKey" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Window theme only; the screens use the Compose theme in ui/Theme.kt.
+         Base.SaveKey is light here and dark in values-night; values-v31 adds the start-up screen. -->
+    <style name="Base.SaveKey" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/screen_background</item>
+        <!-- Colour of the app's card in the app switcher, which stays blank to protect passwords. -->
+        <item name="android:colorBackground">@color/logo_slate</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <!-- SaveKey has its own dark colours: Android (or Samsung's "dark mode for apps") must not recolour it. -->
         <item name="android:forceDarkAllowed">false</item>
     </style>
+
+    <style name="Theme.SaveKey" parent="Base.SaveKey" />
 
     <color name="screen_background">#FFF2F2F7</color>
 </resources>

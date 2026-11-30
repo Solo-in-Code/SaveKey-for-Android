@@ -43,7 +43,9 @@ object SecureClipboard {
         cm.setPrimaryClip(clip)
         val work = WorkManager.getInstance(app)
         if (sensitive) {
+            ClipboardLog.add(app, "Secret copied (Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER})")
             clearAt = SystemClock.elapsedRealtime() + TIMEOUT_SECONDS * 1000L
+            lastSecretCopy = System.currentTimeMillis()
             ClipboardClearService.start(app, TIMEOUT_SECONDS)
             work.enqueueUniqueWork(
                 WORK_NAME,
@@ -61,22 +63,49 @@ object SecureClipboard {
     /** On lock: clears a secret SaveKey copied that is still waiting to be cleared. */
     fun clearPending(context: Context) {
         if (clearAt == null) return
-        clear(context)
+        clear(context, "database locked")
     }
 
     /** When SaveKey comes back to the front: clears a secret whose time is up. */
     fun clearIfOverdue(context: Context) {
-        val due = clearAt ?: return
-        if (SystemClock.elapsedRealtime() >= due) clear(context)
+        val due = clearAt
+        if (due != null && SystemClock.elapsedRealtime() >= due) clear(context, "back in SaveKey, time was up")
+        checkAfterReturn(context)
+    }
+
+    /** When the last secret was copied (milliseconds since 1970), for the test log. */
+    private var lastSecretCopy = 0L
+
+    /**
+     * Test log: when coming back to SaveKey within 10 minutes of copying a secret, records whether
+     * the clipboard still holds SaveKey's copy. Only the label is read, never the content.
+     */
+    private fun checkAfterReturn(context: Context) {
+        val since = System.currentTimeMillis() - lastSecretCopy
+        if (lastSecretCopy == 0L || since > 10 * 60_000L || since < 5_000L) return
+        val cm = context.applicationContext.getSystemService(ClipboardManager::class.java) ?: return
+        val label = try {
+            cm.primaryClipDescription?.label?.toString()
+        } catch (e: Exception) {
+            "error: ${e.javaClass.simpleName}"
+        }
+        val state = when {
+            label == null -> "empty or not visible"
+            label == LABEL -> "STILL HOLDS SAVEKEY'S COPY"
+            label.isEmpty() -> "empty (cleared)"
+            else -> "something else (label \"$label\")"
+        }
+        ClipboardLog.add(context, "Back in SaveKey after ${since / 1000} s: clipboard $state")
     }
 
     /**
      * Clears the clipboard unless it visibly holds something else. In the background Android 10+
      * hides the clipboard from SaveKey; then it can't check and clears it anyway.
      */
-    internal fun clear(context: Context) {
+    internal fun clear(context: Context, reason: String) {
         clearAt = null
         val app = context.applicationContext
+        ClipboardLog.add(app, "Clearing: $reason")
         WorkManager.getInstance(app).cancelUniqueWork(WORK_NAME)
         ClipboardClearService.stop(app)
         val cm = app.getSystemService(ClipboardManager::class.java) ?: return
@@ -86,26 +115,35 @@ object SecureClipboard {
             null
         }
         // The user copied something else since (only when Android lets SaveKey see it).
-        if (!label.isNullOrEmpty() && label != LABEL) return
+        if (!label.isNullOrEmpty() && label != LABEL) {
+            ClipboardLog.add(app, "Skipped: clipboard holds something else (label \"$label\")")
+            return
+        }
         // An empty clip first, then clear: on some phones (Samsung) clearing alone can bring back
         // the previous clipboard item, which may be the secret.
+        val steps = mutableListOf("seen: ${if (label == null) "not visible" else "SaveKey's copy"}")
         try {
             cm.setPrimaryClip(ClipData.newPlainText("", ""))
-        } catch (_: Exception) {
+            steps.add("empty clip set")
+        } catch (e: Exception) {
+            steps.add("empty clip FAILED (${e.javaClass.simpleName})")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
                 cm.clearPrimaryClip()
-            } catch (_: Exception) {
+                steps.add("cleared")
+            } catch (e: Exception) {
+                steps.add("clear FAILED (${e.javaClass.simpleName})")
             }
         }
+        ClipboardLog.add(app, steps.joinToString(", "))
     }
 }
 
 /** Runs [SecureClipboard.TIMEOUT_SECONDS] after a secret was copied, even if SaveKey is paused. */
 class ClearClipboardWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        SecureClipboard.clear(applicationContext)
+        SecureClipboard.clear(applicationContext, "background job (WorkManager)")
         return Result.success()
     }
 }

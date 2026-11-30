@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import io.github.soloincode.savekey.data.ClipboardLog
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         DatabaseStore.init(this)
+        ClipboardLog.load(this)
         NativeArgon2.install()
         setContent {
             SaveKeyTheme {

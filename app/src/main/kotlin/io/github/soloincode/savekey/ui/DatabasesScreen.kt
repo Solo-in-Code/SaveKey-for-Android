@@ -47,7 +47,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.soloincode.savekey.BuildConfig
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.data.ClipboardLog
 import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Screen
@@ -104,6 +106,7 @@ fun DatabasesScreen() {
                     )
                 }
                 item { SectionFooter(stringResource(R.string.databases_footer)) }
+                if (BuildConfig.DEBUG) item { ClipboardTestLog() }
                 item { Spacer(Modifier.height(32.dp)) }
             }
         }
@@ -122,6 +125,30 @@ fun DatabasesScreen() {
             },
             dismissButton = { TextButton(onClick = { toRemove = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** Test builds only: the clipboard steps recorded by [ClipboardLog], to find out why a phone doesn't clear. */
+@Composable
+private fun ClipboardTestLog() {
+    val context = LocalContext.current
+    val c = SK.colors
+    val lines = ClipboardLog.lines
+    // One lazy-list item: its rows must be stacked in a Column, not drawn on top of each other.
+    Column {
+        SectionHeader("Clipboard test log (test builds only)")
+        if (lines.isEmpty()) {
+            GroupedRow(0, 1) { Text("Copy a password, wait, then come back here.", fontSize = 13.sp, color = c.secondaryText) }
+        } else {
+            lines.forEachIndexed { i, line ->
+                GroupedRow(i, lines.size + 1) {
+                    Text(line, fontSize = 12.sp, color = c.text, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                }
+            }
+            GroupedRow(lines.size, lines.size + 1, onClick = { ClipboardLog.clear(context) }) {
+                Text("Clear log", fontSize = 15.sp, color = c.accent)
+            }
+        }
     }
 }
 

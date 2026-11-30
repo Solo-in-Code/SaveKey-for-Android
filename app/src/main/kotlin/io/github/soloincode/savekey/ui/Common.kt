@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.ui
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +38,7 @@ import io.github.soloincode.savekey.data.Toasts
 /** Copies a secret and shows "Password copied · clears in 1 min". */
 fun copySecret(context: Context, label: String, text: String) {
     SecureClipboard.copy(context, text, sensitive = true)
+    askForNotificationsOnce(context)
     Toasts.show(context.getString(R.string.copied_clears_in, label, shortDuration(context, SecureClipboard.TIMEOUT_SECONDS)))
 }
 
@@ -41,6 +46,20 @@ fun copySecret(context: Context, label: String, text: String) {
 fun copyPlain(context: Context, label: String, text: String) {
     SecureClipboard.copy(context, text, sensitive = false)
     Toasts.show(context.getString(R.string.copied, label))
+}
+
+/**
+ * Android 13+: the first time a secret is copied, asks once to show notifications, so the
+ * clipboard countdown (with "Clear now") is visible. Clearing works either way.
+ */
+private fun askForNotificationsOnce(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val activity = context as? Activity ?: return
+    if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+    val prefs = activity.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    if (prefs.getBoolean("asked_notifications", false)) return
+    prefs.edit().putBoolean("asked_notifications", true).apply()
+    activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
 }
 
 fun shortDuration(context: Context, seconds: Int): String =

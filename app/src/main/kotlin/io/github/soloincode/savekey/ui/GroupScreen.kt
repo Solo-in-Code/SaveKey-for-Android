@@ -111,8 +111,8 @@ fun GroupScreen(uuid: UUID) {
                 }
             } else {
                 if (isRoot) {
+                    item { Spacer(Modifier.height(8.dp)) }
                     item {
-                        Spacer(Modifier.height(8.dp))
                         GroupedRow(0, 1) {
                             Icon(painterResource(R.drawable.ms_lock), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))

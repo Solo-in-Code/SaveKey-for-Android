@@ -29,7 +29,7 @@ class ClipboardClearService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CLEAR_NOW) {
-            finish()
+            finish("Clear now (notification)")
             return START_NOT_STICKY
         }
         val seconds = intent?.getIntExtra(EXTRA_SECONDS, SecureClipboard.TIMEOUT_SECONDS) ?: SecureClipboard.TIMEOUT_SECONDS
@@ -40,7 +40,9 @@ class ClipboardClearService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
-        } catch (_: Exception) {
+            ClipboardLog.add(this, "Countdown started (foreground service)")
+        } catch (e: Exception) {
+            ClipboardLog.add(this, "Countdown service NOT allowed: ${e.javaClass.simpleName}")
             // Not allowed to run in the foreground: stop (a started service that never reaches
             // the foreground would crash the app). The WorkManager job and the check when SaveKey
             // comes back to the front still clear the clipboard.
@@ -48,13 +50,13 @@ class ClipboardClearService : Service() {
             return START_NOT_STICKY
         }
         handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ finish() }, seconds * 1000L)
+        handler.postDelayed({ finish("countdown ended (foreground service)") }, seconds * 1000L)
         return START_NOT_STICKY
     }
 
     /** Android 14+ ends a short service after about 3 minutes; clear before that happens. */
     override fun onTimeout(startId: Int) {
-        finish()
+        finish("service time limit")
     }
 
     override fun onDestroy() {
@@ -62,9 +64,9 @@ class ClipboardClearService : Service() {
         super.onDestroy()
     }
 
-    private fun finish() {
+    private fun finish(reason: String) {
         handler.removeCallbacksAndMessages(null)
-        SecureClipboard.clear(applicationContext)
+        SecureClipboard.clear(applicationContext, reason)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -109,8 +111,9 @@ class ClipboardClearService : Service() {
             val intent = Intent(context, ClipboardClearService::class.java).putExtra(EXTRA_SECONDS, seconds)
             try {
                 context.startForegroundService(intent)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // Falls back to the WorkManager job.
+                ClipboardLog.add(context, "Countdown service could not start: ${e.javaClass.simpleName}")
             }
         }
 

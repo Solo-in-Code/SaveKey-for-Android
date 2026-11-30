@@ -7,6 +7,8 @@
 
     <!-- Clearing the clipboard 1 minute after copying a password, even while SaveKey is in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Shows that countdown (Android 13+ asks once, the first time a password is copied). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
