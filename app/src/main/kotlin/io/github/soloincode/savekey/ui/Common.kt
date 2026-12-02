@@ -40,6 +40,7 @@ fun copySecret(context: Context, label: String, text: String) {
     SecureClipboard.copy(context, text, sensitive = true)
     askForNotificationsOnce(context)
     Toasts.show(context.getString(R.string.copied_clears_in, label, shortDuration(context, SecureClipboard.TIMEOUT_SECONDS)))
+    SamsungNotice.afterSecretCopied(context)
 }
 
 /** Copies something that is not secret (username, URL) and shows "Username copied". */

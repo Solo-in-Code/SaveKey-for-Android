@@ -86,7 +86,8 @@ object SecureClipboard {
     internal fun isPending(context: Context): Boolean =
         context.getSharedPreferences("clipboard", Context.MODE_PRIVATE).getBoolean("pending", false)
 
-    private val isSamsung: Boolean get() = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+    /** Samsung phones keep their own clipboard history, which apps can't delete from. */
+    val isSamsung: Boolean get() = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 
     /** When the last secret was copied (milliseconds since 1970), for the test log. */
     private var lastSecretCopy = 0L

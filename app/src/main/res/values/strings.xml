@@ -79,6 +79,10 @@
     <!-- Copying -->
     <string name="copied">%1$s copied</string>
     <string name="copied_clears_in">%1$s copied · clears in %2$s</string>
+    <string name="samsung_notice_title">Samsung keeps a copy</string>
+    <string name="samsung_notice_text">SaveKey clears the clipboard after %1$s, but Samsung also saves everything you copy in its own clipboard history, and apps can’t delete it from there.\n\nWhen you’re done, open the clipboard on the keyboard and delete the password there.</string>
+    <string name="ok">OK</string>
+    <string name="dont_show_again">Don’t show again</string>
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes">%1$d min</string>
     <string name="clipboard_channel">Clipboard</string>

@@ -21,6 +21,7 @@ import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.ui.DatabasesScreen
 import io.github.soloincode.savekey.ui.EntryScreen
 import io.github.soloincode.savekey.ui.GroupScreen
+import io.github.soloincode.savekey.ui.SamsungNoticeHost
 import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.ToastHost
 import io.github.soloincode.savekey.ui.UnlockScreen
@@ -68,5 +69,6 @@ private fun AppRoot() {
             is Screen.Entry -> EntryScreen(screen.uuid)
         }
         ToastHost()
+        SamsungNoticeHost()
     }
 }
