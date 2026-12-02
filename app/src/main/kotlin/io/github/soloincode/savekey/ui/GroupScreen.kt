@@ -143,7 +143,7 @@ fun GroupScreen(uuid: UUID) {
 
 /** The grey rounded search box under the title, like the iPhone's search bar. */
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+fun SearchField(query: String, placeholder: String = stringResource(R.string.search_all_entries), onChange: (String) -> Unit) {
     val c = SK.colors
     Row(
         Modifier
@@ -166,7 +166,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text(stringResource(R.string.search_all_entries), fontSize = 17.sp, color = c.secondaryText)
+                    if (query.isEmpty()) Text(placeholder, fontSize = 17.sp, color = c.secondaryText)
                     inner()
                 }
             },

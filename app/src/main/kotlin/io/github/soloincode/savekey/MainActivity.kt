@@ -14,8 +14,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import io.github.soloincode.savekey.data.ClipboardLog
-import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.ui.DatabasesScreen
@@ -33,9 +31,6 @@ class MainActivity : ComponentActivity() {
         // recent-apps preview. Dialogs and menus inherit it from this window.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
-        DatabaseStore.init(this)
-        ClipboardLog.load(this)
-        NativeArgon2.install()
         setContent {
             SaveKeyTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

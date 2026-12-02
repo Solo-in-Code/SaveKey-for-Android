@@ -10,7 +10,16 @@
     <!-- Shows that countdown (Android 13+ asks once, the first time a password is copied). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- AutoFill shows the name of the app asking for a login ("Suggested for Instagram"). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
+        android:name=".SaveKeyApp"
         android:allowBackup="false"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
@@ -23,6 +32,27 @@
             android:name=".data.ClipboardClearService"
             android:exported="false"
             android:foregroundServiceType="shortService" />
+
+        <!-- AutoFill: suggests logins in other apps and on websites (Android settings → AutoFill service). -->
+        <service
+            android:name=".autofill.SaveKeyAutofillService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/autofill_service" />
+        </service>
+
+        <!-- Unlock and choose a login for AutoFill. Opens over the app asking, not in SaveKey's own task. -->
+        <activity
+            android:name=".autofill.AutofillActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
 
         <activity
             android:name=".MainActivity"

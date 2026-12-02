@@ -89,4 +89,19 @@
     <string name="clipboard_notification_title">Password on the clipboard</string>
     <string name="clipboard_notification_text">SaveKey clears it when the countdown ends.</string>
     <string name="clear_now">Clear now</string>
+    <!-- AutoFill -->
+    <string name="autofill">AutoFill</string>
+    <string name="autofill_on">On</string>
+    <string name="autofill_turn_on">Turn on</string>
+    <string name="autofill_footer">SaveKey fills in your logins in other apps and on websites, without the clipboard. Chrome: also turn on Settings → Autofill services → “Autofill using another service”.</string>
+    <string name="autofill_not_available">This phone doesn’t offer AutoFill services.</string>
+    <string name="autofill_unlock_to_fill">Unlock to fill</string>
+    <string name="autofill_choose_login">Choose a login</string>
+    <string name="autofill_no_username">No username</string>
+    <string name="autofill_choose_database">Choose database</string>
+    <string name="autofill_suggested_for">Suggested for %1$s</string>
+    <string name="autofill_no_match">No logins match %1$s. Search, or pick one below.</string>
+    <string name="autofill_all_logins">All logins</string>
+    <string name="autofill_no_databases_title">No databases</string>
+    <string name="autofill_no_databases_text">Open SaveKey and add a database first. It will then be available here.</string>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SaveKey as an AutoFill service. Chips above the keyboard on Android 11+ where the keyboard supports them. -->
+<autofill-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="io.github.soloincode.savekey.MainActivity"
+    android:supportsInlineSuggestions="true" />
