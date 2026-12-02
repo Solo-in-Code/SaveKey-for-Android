@@ -79,6 +79,8 @@ fun EntryRow(
     index: Int,
     count: Int,
     subtitle: String? = null,
+    copyMenu: Boolean = true,
+    chevron: Boolean = true,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -89,7 +91,7 @@ fun EntryRow(
     val usernameLabel = stringResource(R.string.username)
     val passwordLabel = stringResource(R.string.password)
     Box {
-        GroupedRow(index, count, onClick = onClick, onLongClick = { menu = true }, dividerStart = 64.dp) {
+        GroupedRow(index, count, onClick = onClick, onLongClick = if (copyMenu) ({ menu = true }) else null, dividerStart = 64.dp) {
             KeePassIcon(entry.iconID, customIcon, size = 34.dp, dimmed = expired)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -113,7 +115,7 @@ fun EntryRow(
                     modifier = Modifier.size(14.dp),
                 )
             }
-            Chevron()
+            if (chevron) Chevron()
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (entry.userName.isNotEmpty()) {

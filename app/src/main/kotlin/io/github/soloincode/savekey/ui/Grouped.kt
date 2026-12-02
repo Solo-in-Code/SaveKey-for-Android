@@ -103,11 +103,15 @@ fun LargeTitleBar(
 /** A navigation bar with a back button and a small title next to it (unlock and entry screens). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InlineTitleBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
+fun InlineTitleBar(
+    title: String,
+    navigation: @Composable () -> Unit = { BackButton() },
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     val c = SK.colors
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { BackButton() },
+        navigationIcon = navigation,
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = c.background,

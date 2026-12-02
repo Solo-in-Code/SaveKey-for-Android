@@ -106,6 +106,7 @@ fun DatabasesScreen() {
                     )
                 }
                 item { SectionFooter(stringResource(R.string.databases_footer)) }
+                item { AutofillSetting() }
                 if (BuildConfig.DEBUG) item { ClipboardTestLog() }
                 item { Spacer(Modifier.height(32.dp)) }
             }

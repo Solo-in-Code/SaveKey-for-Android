@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,7 @@ import io.github.soloincode.savekey.core.CompositeKey
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.Kdbx
 import io.github.soloincode.savekey.core.KdbxException
+import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Files
 import io.github.soloincode.savekey.data.Session
@@ -62,8 +64,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * The unlock form. In the app, unlocking opens the database's top group; AutoFill passes its own
+ * [onUnlocked] and title-bar buttons.
+ */
 @Composable
-fun UnlockScreen(uri: String) {
+fun UnlockScreen(
+    uri: String,
+    onUnlocked: (DatabaseRef, Database) -> Unit = { ref, db -> Session.unlocked(ref, db) },
+    navigation: @Composable () -> Unit = { BackButton() },
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     val context = LocalContext.current
     val ref = DatabaseStore.find(uri)
     if (ref == null) {
@@ -107,7 +118,7 @@ fun UnlockScreen(uri: String) {
                 if (keyUri != ref.keyFileUri) updated = DatabaseStore.setKeyFile(ref, keyUri)
                 updated = DatabaseStore.touch(updated)
                 password = ""
-                Session.unlocked(updated, db)
+                onUnlocked(updated, db)
             } catch (e: KdbxException) {
                 error = e.message
             } catch (_: OutOfMemoryError) {
@@ -134,7 +145,7 @@ fun UnlockScreen(uri: String) {
 
     Scaffold(
         containerColor = c.background,
-        topBar = { InlineTitleBar(stringResource(R.string.unlock)) },
+        topBar = { InlineTitleBar(stringResource(R.string.unlock), navigation, actions) },
     ) { padding ->
         Column(
             Modifier

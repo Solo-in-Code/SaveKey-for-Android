@@ -73,8 +73,16 @@ object Session {
 
     fun onForeground(context: Context) {
         SecureClipboard.clearIfOverdue(context)
-        val since = backgroundedAt ?: return
+        lockIfOverdue(context)
         backgroundedAt = null
+    }
+
+    /**
+     * Locks if SaveKey has been in the background for [LOCK_TIMEOUT_SECONDS]. AutoFill calls this
+     * before offering logins, because the lock otherwise only happens when SaveKey is reopened.
+     */
+    fun lockIfOverdue(context: Context) {
+        val since = backgroundedAt ?: return
         val seconds = (SystemClock.elapsedRealtime() - since) / 1000
         if (database != null && seconds >= LOCK_TIMEOUT_SECONDS) lock(context)
     }
