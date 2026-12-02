@@ -57,7 +57,9 @@ jobs:
         run: swift build -c release
 
       - name: Android saves
-        run: CROSSCHECK_WRITE="$PWD/out/android" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.writeForOtherEngines' --rerun
+        run: |
+          CROSSCHECK_WRITE="$PWD/out/android" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.writeForOtherEngines' --rerun
+          bash tools/crosscheck/ran.sh
 
       - name: iPhone saves
         run: tools/crosscheck/ios/.build/release/CrossCheck write "$PWD/out/iphone"
@@ -66,7 +68,9 @@ jobs:
         run: tools/crosscheck/ios/.build/release/CrossCheck verify "$PWD/out/android"
 
       - name: Android reads iPhone's files
-        run: CROSSCHECK_VERIFY="$PWD/out/iphone" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.verifyIphoneFiles' --rerun
+        run: |
+          CROSSCHECK_VERIFY="$PWD/out/iphone" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.verifyIphoneFiles' --rerun
+          bash tools/crosscheck/ran.sh
 
       - name: pykeepass reads both
         if: success() || failure()
