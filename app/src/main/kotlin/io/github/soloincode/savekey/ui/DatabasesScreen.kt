@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.BuildConfig
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.data.BiometricKeys
 import io.github.soloincode.savekey.data.ClipboardLog
 import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
@@ -188,6 +189,7 @@ private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit) {
 @Composable
 private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> Unit, onRemove: () -> Unit) {
     val c = SK.colors
+    val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     val opened = ref.lastOpened?.let {
         DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
@@ -205,6 +207,11 @@ private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> 
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            // As on iPhone: the fingerprint icon shows that fingerprint unlock is set up.
+            if (BiometricKeys.hasKey(context, ref.uri.toString())) {
+                Icon(painterResource(R.drawable.ms_fingerprint), contentDescription = stringResource(R.string.unlock_with, BiometricKeys.name(context)), tint = c.secondaryText, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(6.dp))
             }
             if (ref.keyFileName != null) {
                 Icon(painterResource(R.drawable.ms_description_outline), contentDescription = stringResource(R.string.key_file), tint = c.secondaryText, modifier = Modifier.size(22.dp))

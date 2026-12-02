@@ -3,7 +3,6 @@ package io.github.soloincode.savekey
 
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.ui.DatabasesScreen
@@ -24,7 +24,7 @@ import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.ToastHost
 import io.github.soloincode.savekey.ui.UnlockScreen
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Blank in screenshots, screen recordings, casting, screen-reading assistants and the

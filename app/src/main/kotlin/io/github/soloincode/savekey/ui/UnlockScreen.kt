@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.ui
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +59,7 @@ import io.github.soloincode.savekey.core.CompositeKey
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.Kdbx
 import io.github.soloincode.savekey.core.KdbxException
+import io.github.soloincode.savekey.data.BiometricKeys
 import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Files
@@ -91,6 +95,53 @@ fun UnlockScreen(
     var error by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     val canUnlock = !busy && (password.isNotEmpty() || keyFile != null)
+    val dbKey = ref.uri.toString()
+    val bioAvailable = remember { BiometricKeys.isAvailable(context) }
+    val bioName = remember { BiometricKeys.name(context) }
+    var hasBioKey by remember { mutableStateOf(BiometricKeys.hasKey(context, dbKey)) }
+    var useBio by rememberSaveable { mutableStateOf(hasBioKey) }
+    var autoPrompted by rememberSaveable { mutableStateOf(false) }
+
+    fun focusPassword() {
+        try {
+            focus.requestFocus()
+        } catch (_: IllegalStateException) {
+        }
+    }
+
+    fun finish(updated: DatabaseRef, db: Database) {
+        password = ""
+        busy = false
+        onUnlocked(updated, db)
+    }
+
+    fun forgetBiometricKey(message: String?) {
+        BiometricKeys.delete(context, dbKey)
+        hasBioKey = false
+        useBio = false
+        error = message
+    }
+
+    /** After a password unlock with the switch on: one fingerprint check to store the key. */
+    fun offerBiometrics(updated: DatabaseRef, db: Database, key: CompositeKey) {
+        val cipher = runCatching { BiometricKeys.encryptCipher(context) }.getOrNull()
+        if (cipher == null) {
+            finish(updated, db)
+            return
+        }
+        Biometrics.prompt(
+            context,
+            title = context.getString(R.string.biometric_turn_on, bioName),
+            subtitle = ref.displayName,
+            negativeButton = context.getString(R.string.not_now),
+            cipher = cipher,
+        ) { result ->
+            if (result is Biometrics.Result.Success) {
+                runCatching { BiometricKeys.store(context, dbKey, result.cipher, key.rawKey) }
+            }
+            finish(updated, db)
+        }
+    }
 
     val keyPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
         if (picked != null) {
@@ -108,7 +159,7 @@ fun UnlockScreen(
         val keyUri = keyFile
         scope.launch {
             try {
-                val db = withContext(Dispatchers.IO) {
+                val (db, key) = withContext(Dispatchers.IO) {
                     val data = Files.readBytes(context, ref.uri)
                     val keyData = keyUri?.let { Files.readBytes(context, it) }
                     open(data, pw, keyData)
@@ -117,29 +168,88 @@ fun UnlockScreen(
                 var updated = ref
                 if (keyUri != ref.keyFileUri) updated = DatabaseStore.setKeyFile(ref, keyUri)
                 updated = DatabaseStore.touch(updated)
-                password = ""
-                onUnlocked(updated, db)
-            } catch (e: KdbxException) {
-                error = e.message
-            } catch (_: OutOfMemoryError) {
-                error = context.getString(R.string.out_of_memory)
-            } catch (_: SecurityException) {
-                error = context.getString(R.string.file_unreachable)
-            } catch (_: java.io.IOException) {
-                error = context.getString(R.string.file_unreachable)
-            } catch (e: Exception) {
-                // Anything else (a damaged file the engine doesn't recognise) must not crash the app.
-                error = e.message ?: e.javaClass.simpleName
-            } finally {
+                when {
+                    useBio && !hasBioKey && bioAvailable -> {
+                        offerBiometrics(updated, db, key)
+                        return@launch
+                    }
+                    !useBio && hasBioKey -> forgetBiometricKey(null)
+                }
+                finish(updated, db)
+            } catch (e: Throwable) {
+                error = describe(context, e) ?: throw e
                 busy = false
             }
         }
     }
 
+    fun unlockWithBiometrics() {
+        if (busy) return
+        error = null
+        val cipher = try {
+            BiometricKeys.decryptCipher(context, dbKey)
+        } catch (_: BiometricKeys.Invalidated) {
+            forgetBiometricKey(context.getString(R.string.biometric_changed, bioName))
+            return
+        } catch (e: Exception) {
+            error = e.message ?: e.javaClass.simpleName
+            return
+        }
+        if (cipher == null) {
+            forgetBiometricKey(null)
+            return
+        }
+        busy = true
+        Biometrics.prompt(
+            context,
+            title = context.getString(R.string.unlock_with, bioName),
+            subtitle = ref.displayName,
+            negativeButton = context.getString(R.string.use_password),
+            cipher = cipher,
+        ) { result ->
+            when (result) {
+                is Biometrics.Result.Cancelled -> {
+                    busy = false
+                    focusPassword()
+                }
+                is Biometrics.Result.Failed -> {
+                    busy = false
+                    error = result.message
+                }
+                is Biometrics.Result.Success -> scope.launch {
+                    try {
+                        val raw = BiometricKeys.load(context, dbKey, result.cipher)
+                        val db = withContext(Dispatchers.IO) {
+                            try {
+                                Kdbx.open(Files.readBytes(context, ref.uri), CompositeKey.fromRawKey(raw))
+                            } finally {
+                                raw.fill(0)
+                            }
+                        }
+                        finish(DatabaseStore.touch(ref), db)
+                    } catch (_: BiometricKeys.Invalidated) {
+                        forgetBiometricKey(context.getString(R.string.biometric_changed, bioName))
+                        busy = false
+                    } catch (_: KdbxException.InvalidCredentials) {
+                        // The master password was changed elsewhere since the key was stored.
+                        forgetBiometricKey(context.getString(R.string.biometric_master_key_changed, bioName))
+                        busy = false
+                    } catch (e: Throwable) {
+                        error = describe(context, e) ?: throw e
+                        busy = false
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
-        try {
-            focus.requestFocus()
-        } catch (_: IllegalStateException) {
+        // As on iPhone: the fingerprint prompt appears by itself when it is set up.
+        if (hasBioKey && bioAvailable && !autoPrompted) {
+            autoPrompted = true
+            unlockWithBiometrics()
+        } else {
+            focusPassword()
         }
     }
 
@@ -221,6 +331,20 @@ fun UnlockScreen(
                 }
             }
 
+            if (bioAvailable) {
+                Spacer(Modifier.height(24.dp))
+                GroupedRow(0, 1) {
+                    Text(stringResource(R.string.unlock_with, bioName), fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = useBio,
+                        onCheckedChange = { useBio = it },
+                        enabled = !busy,
+                        colors = SwitchDefaults.colors(checkedTrackColor = c.green, checkedThumbColor = Color.White, checkedBorderColor = c.green),
+                    )
+                }
+                SectionFooter(stringResource(R.string.biometric_footer, bioName))
+            }
+
             error?.let { message ->
                 Spacer(Modifier.height(24.dp))
                 GroupedRow(0, 1) {
@@ -231,7 +355,8 @@ fun UnlockScreen(
             }
 
             Spacer(Modifier.height(24.dp))
-            GroupedRow(0, 1, onClick = if (canUnlock) ({ unlock() }) else null) {
+            val buttons = if (hasBioKey && bioAvailable) 2 else 1
+            GroupedRow(0, buttons, onClick = if (canUnlock) ({ unlock() }) else null) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (busy) {
                         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
@@ -249,6 +374,17 @@ fun UnlockScreen(
                     }
                 }
             }
+            if (buttons == 2) {
+                GroupedRow(1, 2, onClick = if (busy) null else ({ unlockWithBiometrics() })) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ms_fingerprint), contentDescription = null, tint = if (busy) c.tertiaryText else c.accent, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.unlock_with, bioName), fontSize = 17.sp, color = if (busy) c.tertiaryText else c.accent)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(32.dp))
         }
     }
@@ -258,13 +394,25 @@ fun UnlockScreen(
  * Opens the database. With a key file and no password, tries "no password" first and then an
  * empty password, because some apps include an empty password alongside the key file (as on iOS).
  */
-private fun open(data: ByteArray, password: String, keyData: ByteArray?): Database {
+private fun open(data: ByteArray, password: String, keyData: ByteArray?): Pair<Database, CompositeKey> {
+    fun with(key: CompositeKey) = Kdbx.open(data, key) to key
     if (password.isEmpty() && keyData != null) {
         return try {
-            Kdbx.open(data, CompositeKey.of(null, keyData))
+            with(CompositeKey.of(null, keyData))
         } catch (_: KdbxException.InvalidCredentials) {
-            Kdbx.open(data, CompositeKey.of("", keyData))
+            with(CompositeKey.of("", keyData))
         }
     }
-    return Kdbx.open(data, CompositeKey.of(password, keyData))
+    return with(CompositeKey.of(password, keyData))
+}
+
+/** The message for an unlock error; null for errors that are bugs (cancellation, …) and must propagate. */
+private fun describe(context: Context, e: Throwable): String? = when (e) {
+    is kotlinx.coroutines.CancellationException -> null
+    is KdbxException -> e.message
+    is OutOfMemoryError -> context.getString(R.string.out_of_memory)
+    is SecurityException, is java.io.IOException -> context.getString(R.string.file_unreachable)
+    // Anything else (a damaged file the engine doesn't recognise) must not crash the app.
+    is Exception -> e.message ?: e.javaClass.simpleName
+    else -> null
 }
