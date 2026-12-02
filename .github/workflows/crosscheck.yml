@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# iPhone <-> Android check. The Android engine (this repository) and the iPhone app's engine
+# (Solo-in-Code/SaveKey-for-Iphone, latest main) each save the same kinds of databases; every
+# file must then read the same in the other engine, in pykeepass and in KeePassXC.
+# Runs weekly too, so a change in the iPhone app is caught even if Android doesn't change.
+name: iPhone ↔ Android check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  crosscheck:
+    name: Each engine reads the other's files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check out the iPhone app
+        uses: actions/checkout@v7
+        with:
+          repository: Solo-in-Code/SaveKey-for-Iphone
+          path: ios-app
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install KeePassXC, pykeepass and zlib
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q keepassxc zlib1g-dev
+          pip install pykeepass==4.2.0
+          keepassxc-cli --version
+          swift --version
+          echo "iPhone app at $(git -C ios-app log -1 --format='%h %s')"
+
+      - name: Build the iPhone engine tool
+        working-directory: tools/crosscheck/ios
+        env:
+          SAVEKEY_IOS_REPO: ${{ github.workspace }}/ios-app
+        run: swift build -c release
+
+      - name: Android saves
+        run: |
+          CROSSCHECK_WRITE="$PWD/out/android" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.writeForOtherEngines' --rerun
+          bash tools/crosscheck/ran.sh
+
+      - name: iPhone saves
+        run: tools/crosscheck/ios/.build/release/CrossCheck write "$PWD/out/iphone"
+
+      - name: iPhone reads Android's files
+        run: tools/crosscheck/ios/.build/release/CrossCheck verify "$PWD/out/android"
+
+      - name: Android reads iPhone's files
+        run: |
+          CROSSCHECK_VERIFY="$PWD/out/iphone" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.verifyIphoneFiles' --rerun
+          bash tools/crosscheck/ran.sh
+
+      - name: pykeepass reads both
+        if: success() || failure()
+        run: python3 tools/crosscheck/pykeepass_verify.py out/android out/iphone
+
+      - name: KeePassXC reads both
+        if: success() || failure()
+        run: python3 tools/crosscheck/keepassxc_verify.py out/android out/iphone
+
+      - name: Keep the files
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: crosscheck-files
+          path: out/
+          if-no-files-found: ignore
