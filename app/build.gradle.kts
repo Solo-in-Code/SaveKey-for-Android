@@ -74,6 +74,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.autofill)
+    implementation(libs.androidx.biometric)
+    // The fingerprint prompt needs a FragmentActivity; this keeps Fragment as new as Activity.
+    implementation(libs.androidx.fragment.ktx)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)

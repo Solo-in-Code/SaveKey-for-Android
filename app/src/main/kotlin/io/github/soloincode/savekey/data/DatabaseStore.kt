@@ -72,6 +72,7 @@ object DatabaseStore {
 
     fun remove(ref: DatabaseRef) {
         databases.removeAll { it.uri == ref.uri }
+        BiometricKeys.delete(app, ref.uri.toString())
         Files.releasePermission(app, ref.uri)
         ref.keyFileUri?.let { k -> if (databases.none { it.keyFileUri == k }) Files.releasePermission(app, k) }
         persist()

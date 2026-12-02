@@ -89,6 +89,17 @@
     <string name="clipboard_notification_title">Password on the clipboard</string>
     <string name="clipboard_notification_text">SaveKey clears it when the countdown ends.</string>
     <string name="clear_now">Clear now</string>
+    <!-- Fingerprint / face unlock -->
+    <string name="biometric_fingerprint">fingerprint</string>
+    <string name="biometric_face">face</string>
+    <string name="biometric_generic">biometrics</string>
+    <string name="unlock_with">Unlock with %1$s</string>
+    <string name="biometric_footer">SaveKey keeps this database’s master key on this phone, protected by your %1$s. Your password is never stored. Adding a new fingerprint or face turns it off.</string>
+    <string name="biometric_turn_on">Turn on %1$s unlock</string>
+    <string name="not_now">Not now</string>
+    <string name="use_password">Use password</string>
+    <string name="biometric_changed">Fingerprints or faces on this phone have changed, so %1$s unlock was turned off. Unlock with your password to turn it on again.</string>
+    <string name="biometric_master_key_changed">The master key has changed. Unlock with your password to set up %1$s unlock again.</string>
     <!-- AutoFill -->
     <string name="autofill">AutoFill</string>
     <string name="autofill_on">On</string>

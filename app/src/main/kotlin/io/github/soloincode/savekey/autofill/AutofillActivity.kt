@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import android.view.autofill.AutofillManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
+import androidx.fragment.app.FragmentActivity
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.KPEntry
@@ -61,7 +61,7 @@ import io.github.soloincode.savekey.ui.sortedEntries
  * login. The chosen username and password go back to Android, which fills them in; they are
  * never put on the clipboard.
  */
-class AutofillActivity : ComponentActivity() {
+class AutofillActivity : FragmentActivity() {
     private lateinit var form: LoginForm
 
     override fun onCreate(savedInstanceState: Bundle?) {
