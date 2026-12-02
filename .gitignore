@@ -22,3 +22,9 @@ __pycache__/
 
 # The shared debug key (test builds only) so each new test APK installs as an update
 !app/debug.keystore
+
+# iPhone ↔ Android check (tools/crosscheck)
+/out/
+/ios-app/
+tools/crosscheck/ios/.build/
+tools/crosscheck/ios/Package.resolved
