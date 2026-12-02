@@ -4,73 +4,71 @@ package io.github.soloincode.savekey
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import io.github.soloincode.savekey.data.ClipboardLog
+import io.github.soloincode.savekey.data.DatabaseStore
+import io.github.soloincode.savekey.data.Screen
+import io.github.soloincode.savekey.data.Session
+import io.github.soloincode.savekey.ui.DatabasesScreen
+import io.github.soloincode.savekey.ui.EntryScreen
+import io.github.soloincode.savekey.ui.GroupScreen
+import io.github.soloincode.savekey.ui.SamsungNoticeHost
 import io.github.soloincode.savekey.ui.SaveKeyTheme
+import io.github.soloincode.savekey.ui.ToastHost
+import io.github.soloincode.savekey.ui.UnlockScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Blank in screenshots, screen recordings, casting, screen-reading assistants and the
-        // recent-apps preview. Every dialog and bottom sheet will need the same (SecureFlagPolicy).
+        // recent-apps preview. Dialogs and menus inherit it from this window.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
+        DatabaseStore.init(this)
+        ClipboardLog.load(this)
+        NativeArgon2.install()
         setContent {
             SaveKeyTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    WelcomeScreen()
+                    AppRoot()
                 }
             }
         }
     }
-}
 
-/** Placeholder until the database list (phase 2 of the plan). */
-@Composable
-fun WelcomeScreen() {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(
-            painter = painterResource(R.mipmap.ic_launcher),
-            contentDescription = null,
-            modifier = Modifier.size(96.dp).clip(RoundedCornerShape(22.dp)),
-        )
-        Spacer(Modifier.height(24.dp))
-        Text("SaveKey", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "KeePass password manager for Android, in development.",
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
+    override fun onStart() {
+        super.onStart()
+        Session.onForeground(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Changing configuration (e.g. rotating) is not leaving the app.
+        if (!isChangingConfigurations) Session.onBackground()
     }
 }
 
-@Preview
 @Composable
-private fun WelcomePreview() {
-    SaveKeyTheme { Surface { WelcomeScreen() } }
+private fun AppRoot() {
+    val context = LocalContext.current
+    BackHandler(enabled = Session.backStack.size > 1) { Session.back(context) }
+    Box(Modifier.fillMaxSize()) {
+        when (val screen = Session.current) {
+            Screen.Databases -> DatabasesScreen()
+            is Screen.Unlock -> UnlockScreen(screen.uri)
+            is Screen.Group -> GroupScreen(screen.uuid)
+            is Screen.Entry -> EntryScreen(screen.uuid)
+        }
+        ToastHost()
+        SamsungNoticeHost()
+    }
 }
