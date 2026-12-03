@@ -60,10 +60,12 @@ import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.Kdbx
 import io.github.soloincode.savekey.core.KdbxException
 import io.github.soloincode.savekey.data.BiometricKeys
+import io.github.soloincode.savekey.data.DatabaseSaver
 import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Files
 import io.github.soloincode.savekey.data.Session
+import io.github.soloincode.savekey.data.Unlocked
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,7 +77,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun UnlockScreen(
     uri: String,
-    onUnlocked: (DatabaseRef, Database) -> Unit = { ref, db -> Session.unlocked(ref, db) },
+    onUnlocked: ((DatabaseRef, Unlocked) -> Unit)? = null,
     navigation: @Composable () -> Unit = { BackButton() },
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -109,10 +111,10 @@ fun UnlockScreen(
         }
     }
 
-    fun finish(updated: DatabaseRef, db: Database) {
+    fun finish(updated: DatabaseRef, unlocked: Unlocked) {
         password = ""
         busy = false
-        onUnlocked(updated, db)
+        if (onUnlocked != null) onUnlocked(updated, unlocked) else Session.unlocked(context, updated, unlocked)
     }
 
     fun forgetBiometricKey(message: String?) {
@@ -123,10 +125,10 @@ fun UnlockScreen(
     }
 
     /** After a password unlock with the switch on: one fingerprint check to store the key. */
-    fun offerBiometrics(updated: DatabaseRef, db: Database, key: CompositeKey) {
+    fun offerBiometrics(updated: DatabaseRef, unlocked: Unlocked) {
         val cipher = runCatching { BiometricKeys.encryptCipher(context) }.getOrNull()
         if (cipher == null) {
-            finish(updated, db)
+            finish(updated, unlocked)
             return
         }
         Biometrics.prompt(
@@ -137,9 +139,9 @@ fun UnlockScreen(
             cipher = cipher,
         ) { result ->
             if (result is Biometrics.Result.Success) {
-                runCatching { BiometricKeys.store(context, dbKey, result.cipher, key.rawKey) }
+                runCatching { BiometricKeys.store(context, dbKey, result.cipher, unlocked.key.rawKey) }
             }
-            finish(updated, db)
+            finish(updated, unlocked)
         }
     }
 
@@ -159,10 +161,11 @@ fun UnlockScreen(
         val keyUri = keyFile
         scope.launch {
             try {
-                val (db, key) = withContext(Dispatchers.IO) {
+                val unlocked = withContext(Dispatchers.IO) {
                     val data = Files.readBytes(context, ref.uri)
                     val keyData = keyUri?.let { Files.readBytes(context, it) }
-                    open(data, pw, keyData)
+                    val (db, key) = open(data, pw, keyData)
+                    Unlocked(db, key, DatabaseSaver.sha256(data))
                 }
                 // Key files are remembered, as with the iPhone app's default setting.
                 var updated = ref
@@ -170,12 +173,12 @@ fun UnlockScreen(
                 updated = DatabaseStore.touch(updated)
                 when {
                     useBio && !hasBioKey && bioAvailable -> {
-                        offerBiometrics(updated, db, key)
+                        offerBiometrics(updated, unlocked)
                         return@launch
                     }
                     !useBio && hasBioKey -> forgetBiometricKey(null)
                 }
-                finish(updated, db)
+                finish(updated, unlocked)
             } catch (e: Throwable) {
                 error = describe(context, e) ?: throw e
                 busy = false
@@ -219,14 +222,17 @@ fun UnlockScreen(
                 is Biometrics.Result.Success -> scope.launch {
                     try {
                         val raw = BiometricKeys.load(context, dbKey, result.cipher)
-                        val db = withContext(Dispatchers.IO) {
+                        val unlocked = withContext(Dispatchers.IO) {
                             try {
-                                Kdbx.open(Files.readBytes(context, ref.uri), CompositeKey.fromRawKey(raw))
+                                // fromRawKey copies the bytes, so wiping raw keeps the session's key intact.
+                                val key = CompositeKey.fromRawKey(raw)
+                                val data = Files.readBytes(context, ref.uri)
+                                Unlocked(Kdbx.open(data, key), key, DatabaseSaver.sha256(data))
                             } finally {
                                 raw.fill(0)
                             }
                         }
-                        finish(DatabaseStore.touch(ref), db)
+                        finish(DatabaseStore.touch(ref), unlocked)
                     } catch (_: BiometricKeys.Invalidated) {
                         forgetBiometricKey(context.getString(R.string.biometric_changed, bioName))
                         busy = false

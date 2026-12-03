@@ -14,6 +14,8 @@ class Database(var meta: Meta, var root: KPGroup, var settings: DatabaseSettings
     /** Cache of the derived key, so saving does not run the slow KDF again. */
     internal class TransformCache(val rawKey: ByteArray, val kdf: KdfParameters, val transformed: ByteArray)
 
+    // Written by a save running in the background (Kdbx.PreparedSave), read on the main thread.
+    @Volatile
     internal var transformCache: TransformCache? = null
 
     // MARK: Lookup

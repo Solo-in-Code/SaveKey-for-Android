@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -28,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,12 +66,22 @@ fun GroupScreen(uuid: UUID) {
     val isRoot = group === db.root
     val bin = db.recycleBin
     val isBin = group === bin
+    // Session.changes: computed again after every edit.
+    val changes = Session.changes
     // Groups by name with the Recycle Bin last, then entries by title, as on iPhone.
-    val groups = group.groups.sortedWith(compareBy<KPGroup> { it === bin }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
-    val entries = sortedEntries(group.entries)
+    val groups = remember(group, changes) {
+        group.groups.sortedWith(compareBy<KPGroup> { it === bin }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    }
+    val entries = remember(group, changes) { sortedEntries(group.entries) }
     val title = if (isRoot) db.meta.databaseName.ifEmpty { Session.ref?.displayName ?: group.name } else group.name
     val searching = query.isNotBlank()
-    val results = if (searching) sortedEntries(db.search(query)) else emptyList()
+    val results = remember(query, changes) { if (searching) sortedEntries(db.search(query)) else emptyList() }
+    val writable = Session.isWritable
+    var addMenu by remember { mutableStateOf(false) }
+    var newGroup by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<KPGroup?>(null) }
+    var deleting by remember { mutableStateOf<KPGroup?>(null) }
+    var emptyingBin by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -85,10 +98,38 @@ fun GroupScreen(uuid: UUID) {
                         BackButton()
                     }
                 },
+                actions = {
+                    if (writable && !isBin) {
+                        Box {
+                            GlassButton(R.drawable.ms_add, stringResource(R.string.add)) { addMenu = true }
+                            DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.new_entry)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ms_key_vertical), contentDescription = null) },
+                                    onClick = {
+                                        addMenu = false
+                                        Session.push(Screen.EditEntry(null, group.uuid))
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.new_group)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
+                                    onClick = {
+                                        addMenu = false
+                                        newGroup = true
+                                    },
+                                )
+                            }
+                        }
+                    } else if (writable && isBin && (groups.isNotEmpty() || entries.isNotEmpty())) {
+                        GlassButton(R.drawable.ms_delete, stringResource(R.string.empty_recycle_bin)) { emptyingBin = true }
+                    }
+                },
             )
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item { SaveBanner() }
             item { SearchField(query) { query = it } }
 
             if (searching) {
@@ -110,7 +151,7 @@ fun GroupScreen(uuid: UUID) {
                     }
                 }
             } else {
-                if (isRoot) {
+                if (isRoot && !writable) {
                     item { Spacer(Modifier.height(8.dp)) }
                     item {
                         GroupedRow(0, 1) {
@@ -126,7 +167,33 @@ fun GroupScreen(uuid: UUID) {
                 if (groups.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.groups)) }
                     itemsIndexed(groups, key = { _, g -> "g" + g.uuid }) { i, g ->
-                        GroupRow(g, db.meta.customIcon(g.customIconUUID), i, groups.size) { Session.push(Screen.Group(g.uuid)) }
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            GroupRow(
+                                g, db.meta.customIcon(g.customIconUUID), i, groups.size,
+                                onLongClick = if (writable) ({ menu = true }) else null,
+                            ) { Session.push(Screen.Group(g.uuid)) }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (g !== bin) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.rename)) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ms_edit), contentDescription = null) },
+                                        onClick = {
+                                            menu = false
+                                            renaming = g
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.delete), color = c.red) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ms_delete), contentDescription = null, tint = c.red) },
+                                    onClick = {
+                                        menu = false
+                                        deleting = g
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 if (entries.isNotEmpty()) {
@@ -137,6 +204,49 @@ fun GroupScreen(uuid: UUID) {
                 }
             }
             item { Spacer(Modifier.height(40.dp)) }
+        }
+    }
+
+    if (newGroup) {
+        GroupNameDialog(stringResource(R.string.new_group), "", onDismiss = { newGroup = false }) { name ->
+            newGroup = false
+            db.createGroup(name, group)
+            Session.commit(context)
+        }
+    }
+    renaming?.let { g ->
+        GroupNameDialog(stringResource(R.string.rename_group), g.name, onDismiss = { renaming = null }) { name ->
+            renaming = null
+            if (name != g.name) {
+                g.name = name
+                g.times.touch(modified = true)
+                Session.commit(context)
+            }
+        }
+    }
+    deleting?.let { g ->
+        val permanent = g === bin || db.isInRecycleBin(g) || !db.meta.recycleBinEnabled
+        ConfirmDialog(
+            stringResource(R.string.delete_group_title, g.name.ifEmpty { stringResource(R.string.unnamed) }),
+            stringResource(if (permanent) R.string.delete_group_permanent else R.string.delete_group_to_bin),
+            stringResource(R.string.delete),
+            onDismiss = { deleting = null },
+        ) {
+            deleting = null
+            db.delete(g)
+            Session.commit(context)
+        }
+    }
+    if (emptyingBin) {
+        ConfirmDialog(
+            stringResource(R.string.empty_recycle_bin_title),
+            stringResource(R.string.empty_recycle_bin_text),
+            stringResource(R.string.empty_recycle_bin),
+            onDismiss = { emptyingBin = false },
+        ) {
+            emptyingBin = false
+            db.emptyRecycleBin()
+            Session.commit(context)
         }
     }
 }

@@ -142,9 +142,16 @@ fun EntryRow(
 
 /** A group in a list: icon tile, name and the number of entries in it. */
 @Composable
-fun GroupRow(group: KPGroup, customIcon: CustomIcon?, index: Int, count: Int, onClick: () -> Unit) {
+fun GroupRow(
+    group: KPGroup,
+    customIcon: CustomIcon?,
+    index: Int,
+    count: Int,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val c = SK.colors
-    GroupedRow(index, count, onClick = onClick, dividerStart = 64.dp) {
+    GroupedRow(index, count, onClick = onClick, onLongClick = onLongClick, dividerStart = 64.dp) {
         KeePassIcon(group.iconID, customIcon, size = 34.dp)
         Spacer(Modifier.width(12.dp))
         Text(

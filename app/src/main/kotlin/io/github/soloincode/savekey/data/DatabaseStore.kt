@@ -153,6 +153,22 @@ object Files {
             buf.copyOf(n)
         } ?: throw java.io.IOException("cannot open $uri")
 
+    /**
+     * Replaces the file's content. Mode "wt" truncates: with plain "w" some providers keep the old
+     * end of a longer file. The caller reads the file back to check it.
+     */
+    fun write(context: Context, uri: Uri, data: ByteArray) {
+        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("cannot write $uri")
+        out.use {
+            it.write(data)
+            it.flush()
+        }
+    }
+
+    /** True if SaveKey kept permission to write the file (asked for when the database was added). */
+    fun isWritable(context: Context, uri: Uri): Boolean =
+        context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+
     fun displayName(context: Context, uri: Uri): String {
         try {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
