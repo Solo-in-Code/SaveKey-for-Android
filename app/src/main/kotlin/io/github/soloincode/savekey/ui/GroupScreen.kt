@@ -81,6 +81,8 @@ fun GroupScreen(uuid: UUID) {
     var newGroup by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<KPGroup?>(null) }
     var deleting by remember { mutableStateOf<KPGroup?>(null) }
+    var moving by remember { mutableStateOf<KPGroup?>(null) }
+    var choosingIcon by remember { mutableStateOf<KPGroup?>(null) }
     var emptyingBin by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -183,6 +185,22 @@ fun GroupScreen(uuid: UUID) {
                                             renaming = g
                                         },
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.change_icon)) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ms_image), contentDescription = null) },
+                                        onClick = {
+                                            menu = false
+                                            choosingIcon = g
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.move)) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
+                                        onClick = {
+                                            menu = false
+                                            moving = g
+                                        },
+                                    )
                                 }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.delete), color = c.red) },
@@ -222,6 +240,27 @@ fun GroupScreen(uuid: UUID) {
                 g.times.touch(modified = true)
                 Session.commit(context)
             }
+        }
+    }
+    moving?.let { g ->
+        GroupPickerDialog(
+            db,
+            stringResource(R.string.move_to),
+            current = g.parent,
+            allowed = { it !== g && !it.isDescendantOf(g) },
+            onDismiss = { moving = null },
+        ) { target ->
+            moving = null
+            if (target !== g.parent && db.move(g, target)) Session.commit(context)
+        }
+    }
+    choosingIcon?.let { g ->
+        IconPickerDialog(db, g.iconID, g.customIconUUID, onDismiss = { choosingIcon = null }) { id, custom ->
+            choosingIcon = null
+            g.iconID = id
+            g.customIconUUID = custom
+            g.times.touch(modified = true)
+            Session.commit(context)
         }
     }
     deleting?.let { g ->

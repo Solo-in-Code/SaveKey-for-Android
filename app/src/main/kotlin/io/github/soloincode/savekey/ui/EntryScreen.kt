@@ -80,6 +80,7 @@ fun EntryScreen(uuid: UUID) {
     val writable = Session.isWritable
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = c.background,
@@ -92,6 +93,14 @@ fun EntryScreen(uuid: UUID) {
                     Box {
                         GlassButton(R.drawable.ms_more_horiz, stringResource(R.string.more)) { menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.move)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
+                                onClick = {
+                                    menu = false
+                                    moving = true
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete), color = c.red) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ms_delete), contentDescription = null, tint = c.red) },
@@ -180,6 +189,21 @@ fun EntryScreen(uuid: UUID) {
         }
     }
 
+    if (moving) {
+        GroupPickerDialog(
+            db,
+            stringResource(R.string.move_to),
+            current = entry.parent,
+            allowed = { true },
+            onDismiss = { moving = false },
+        ) { target ->
+            moving = false
+            if (target !== entry.parent) {
+                db.move(entry, target)
+                Session.commit(context)
+            }
+        }
+    }
     if (deleting) {
         val permanent = db.isInRecycleBin(entry) || !db.meta.recycleBinEnabled
         ConfirmDialog(
@@ -389,7 +413,7 @@ internal fun StrengthBar(bits: Double) {
 private val dateFormat: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 
-private fun formatDate(instant: Instant): String = dateFormat.format(instant)
+internal fun formatDate(instant: Instant): String = dateFormat.format(instant)
 
 private fun openUrl(context: Context, url: String, noBrowserMessage: String) {
     val full = if (url.contains("://")) url else "https://$url"

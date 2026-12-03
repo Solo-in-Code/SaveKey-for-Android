@@ -47,6 +47,33 @@ class EntryDraftTest {
     }
 
     @Test
+    fun iconAndExpiry() {
+        val db = db()
+        val e = db.createEntry(db.root)
+        val draft = EntryDraft.of(e)
+        assertFalse(draft.expires)
+        val icon = CustomIcon(data = byteArrayOf(1, 2, 3))
+        db.meta.customIcons.add(icon)
+        val until = java.time.Instant.parse("2030-01-02T03:04:05.678Z")
+        // Changing the expiry date of an entry that doesn't expire is no change.
+        assertTrue(draft.sameAs(draft.copy(expiry = until)))
+        val edited = draft.copy(iconID = 12, customIconUUID = icon.uuid, expires = true, expiry = until)
+        assertFalse(draft.sameAs(edited))
+        edited.saveEdit(e, db)
+        assertEquals(12, e.iconID)
+        assertEquals(icon.uuid, e.customIconUUID)
+        assertTrue(e.times.expires)
+        assertEquals(java.time.Instant.parse("2030-01-02T03:04:05Z"), e.times.expiry)
+        val key = CompositeKey.of("pw", null)
+        val again = Kdbx.open(Kdbx.save(db, key), key).entry(e.uuid)!!
+        assertEquals(icon.uuid, again.customIconUUID)
+        assertTrue(again.times.expires)
+        // Turning expiry off keeps the date but not the flag.
+        EntryDraft.of(again).copy(expires = false).applyTo(again, db.meta.memoryProtection)
+        assertFalse(again.times.expires)
+    }
+
+    @Test
     fun problems() {
         val base = EntryDraft()
         assertEquals(EntryDraft.Problem.FieldWithoutName, base.withField().problem())
