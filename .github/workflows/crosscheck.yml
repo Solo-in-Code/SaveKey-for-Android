@@ -72,6 +72,13 @@ jobs:
           CROSSCHECK_VERIFY="$PWD/out/iphone" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.verifyIphoneFiles' --rerun
           bash tools/crosscheck/ran.sh
 
+      - name: Both engines merge the same files the same way
+        run: |
+          CROSSCHECK_MERGE="$PWD/out/android|$PWD/out/iphone|$PWD/out/merges-android.json" ./gradlew --no-daemon :core:test --tests '*CrossCheckTest.mergeForComparison' --rerun
+          bash tools/crosscheck/ran.sh
+          tools/crosscheck/ios/.build/release/CrossCheck merge "$PWD/out/android" "$PWD/out/iphone" "$PWD/out/merges-iphone.json"
+          python3 tools/crosscheck/compare_merges.py out/merges-android.json out/merges-iphone.json
+
       - name: pykeepass reads both
         if: success() || failure()
         run: python3 tools/crosscheck/pykeepass_verify.py out/android out/iphone

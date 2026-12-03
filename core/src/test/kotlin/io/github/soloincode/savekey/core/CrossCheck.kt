@@ -129,6 +129,36 @@ object CrossCheck {
         return problems
     }
 
+    /**
+     * Merges the Android and iPhone copies of [MERGE_SAMPLE] both ways and writes the results
+     * (dump and content fingerprint) to [out]. The iPhone engine writes the same file from the
+     * same inputs; the workflow compares the two.
+     */
+    fun writeMerges(androidDir: File, iphoneDir: File, out: File) {
+        fun open(dir: File) = Kdbx.open(File(dir, "$MERGE_SAMPLE.kdbx").readBytes(), CompositeKey.of(MERGE_PASSWORD, null))
+        fun result(local: Database, remote: Database): Map<String, Any?> {
+            val summary = local.merge(remote)
+            return mapOf(
+                "dump" to Dump.dump(local),
+                "fingerprint" to local.contentFingerprint().toHex(),
+                "summary" to listOf(
+                    summary.entriesAdded, summary.entriesUpdated, summary.entriesMoved, summary.entriesDeleted,
+                    summary.groupsAdded, summary.groupsUpdated, summary.groupsMoved, summary.groupsDeleted,
+                ),
+            )
+        }
+        val results = mapOf(
+            "androidMergesIphone" to result(open(androidDir), open(iphoneDir)),
+            "iphoneMergesAndroid" to result(open(iphoneDir), open(androidDir)),
+            "androidMergesItself" to result(open(androidDir), open(androidDir)),
+        )
+        out.parentFile?.mkdirs()
+        out.writeText(Json.write(results))
+    }
+
+    const val MERGE_SAMPLE = "aes_argon2id"
+    const val MERGE_PASSWORD = "correct horse"
+
     /** Standard JSON with every control character escaped (Dump.canonical is for diffs only). */
     object Json {
         fun write(v: Any?): String = when (v) {

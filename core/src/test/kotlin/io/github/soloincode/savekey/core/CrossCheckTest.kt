@@ -12,6 +12,7 @@ import java.nio.file.Files
  * - Always: writes the samples and reads them back with this engine.
  * - CROSSCHECK_WRITE=dir: writes the samples there for the iPhone engine and KeePassXC.
  * - CROSSCHECK_VERIFY=dir: reads the files the iPhone engine wrote there.
+ * - CROSSCHECK_MERGE=androidDir|iphoneDir|out.json: merges the two engines' samples both ways.
  */
 class CrossCheckTest {
     @Test
@@ -20,6 +21,8 @@ class CrossCheckTest {
         try {
             CrossCheck.write(dir, "android")
             assertEquals(emptyList<String>(), CrossCheck.verify(dir))
+            // The merge step runs too (both "engines" are Android here).
+            CrossCheck.writeMerges(dir, dir, File(dir, "merges.json"))
             assertEquals(CrossCheck.variants.size, dir.listFiles { f -> f.extension == "kdbx" }!!.size)
         } finally {
             dir.deleteRecursively()
@@ -31,6 +34,15 @@ class CrossCheckTest {
         val dir = System.getenv("CROSSCHECK_WRITE")
         assumeTrue("CROSSCHECK_WRITE not set", !dir.isNullOrEmpty())
         CrossCheck.write(File(dir!!), "android")
+    }
+
+    /** CROSSCHECK_MERGE=androidDir|iphoneDir|out.json: both merges, for comparison with the iPhone engine's. */
+    @Test
+    fun mergeForComparison() {
+        val spec = System.getenv("CROSSCHECK_MERGE")
+        assumeTrue("CROSSCHECK_MERGE not set", !spec.isNullOrEmpty())
+        val (android, iphone, out) = spec!!.split("|")
+        CrossCheck.writeMerges(File(android), File(iphone), File(out))
     }
 
     @Test

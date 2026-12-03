@@ -107,15 +107,14 @@ object Session {
         if (isWritable) DatabaseSaver.save(context)
     }
 
-    /** The file's own version replaces the open database (after a conflict). Back to the top group. */
-    fun reloaded(db: Database, fileHash: ByteArray) {
-        database = db
+    /** The database changed without an edit here (merged from elsewhere): redraw, don't save. */
+    fun changed() {
         changes++
-        DatabaseSaver.reset(fileHash)
-        backStack.clear()
-        backStack.add(Screen.Databases)
-        backStack.add(Screen.Group(db.root.uuid))
     }
+
+    /** True while SaveKey is on screen; the file is checked for changes from elsewhere only then. */
+    var visible = false
+        private set
 
     fun lock(context: Context) {
         database = null
@@ -130,6 +129,7 @@ object Session {
     }
 
     fun onBackground() {
+        visible = false
         backgroundedAt = SystemClock.elapsedRealtime()
     }
 
@@ -137,6 +137,9 @@ object Session {
         SecureClipboard.clearIfOverdue(context)
         lockIfOverdue(context)
         backgroundedAt = null
+        visible = true
+        // Back in SaveKey: pick up what was saved elsewhere meanwhile.
+        DatabaseSaver.check(context)
     }
 
     /**

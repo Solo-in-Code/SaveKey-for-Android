@@ -10,7 +10,10 @@ Makes sure SaveKey for Android and SaveKey for iPhone read each other's database
 2. The iPhone engine saves the same five (`ios/Sources/CrossCheck/main.swift`).
 3. Each engine opens the other's files and compares a dump of every entry with the dump the
    saving engine wrote.
-4. pykeepass (`pykeepass_verify.py`) and KeePassXC (`keepassxc_verify.py`) open all ten files
+4. Both engines merge an Android-saved and an iPhone-saved database both ways (and one with
+   itself), the way KeePassXC merges. The results (every entry, the content fingerprint and the
+   counts of what changed) must be identical (`compare_merges.py`).
+5. pykeepass (`pykeepass_verify.py`) and KeePassXC (`keepassxc_verify.py`) open all ten files
    as independent readers.
 
 It runs on GitHub for every pull request, on main and weekly (`.github/workflows/crosscheck.yml`),
@@ -25,6 +28,9 @@ CROSSCHECK_WRITE=$PWD/out/android ./gradlew :core:test --tests '*CrossCheckTest.
 tools/crosscheck/ios/.build/release/CrossCheck write $PWD/out/iphone
 tools/crosscheck/ios/.build/release/CrossCheck verify $PWD/out/android
 CROSSCHECK_VERIFY=$PWD/out/iphone ./gradlew :core:test --tests '*CrossCheckTest.verifyIphoneFiles' --rerun
+CROSSCHECK_MERGE="$PWD/out/android|$PWD/out/iphone|$PWD/out/merges-android.json" ./gradlew :core:test --tests '*CrossCheckTest.mergeForComparison' --rerun
+tools/crosscheck/ios/.build/release/CrossCheck merge $PWD/out/android $PWD/out/iphone $PWD/out/merges-iphone.json
+python3 tools/crosscheck/compare_merges.py out/merges-android.json out/merges-iphone.json
 python3 tools/crosscheck/pykeepass_verify.py out/android out/iphone
 python3 tools/crosscheck/keepassxc_verify.py out/android out/iphone
 ```

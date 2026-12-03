@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
+import io.github.soloincode.savekey.data.DatabaseSaver
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.ui.DatabasesScreen
@@ -24,6 +26,7 @@ import io.github.soloincode.savekey.ui.SamsungNoticeHost
 import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.ToastHost
 import io.github.soloincode.savekey.ui.UnlockScreen
+import kotlinx.coroutines.delay
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +60,16 @@ class MainActivity : FragmentActivity() {
 private fun AppRoot() {
     val context = LocalContext.current
     BackHandler(enabled = Session.backStack.size > 1) { Session.back(context) }
+    // While a database is open and SaveKey is on screen, follow changes saved elsewhere (as on iPhone).
+    val db = Session.database
+    if (db != null) {
+        LaunchedEffect(db) {
+            while (true) {
+                delay(CHECK_INTERVAL_MS)
+                if (Session.visible) DatabaseSaver.check(context)
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         when (val screen = Session.current) {
             Screen.Databases -> DatabasesScreen()
@@ -69,3 +82,6 @@ private fun AppRoot() {
         SamsungNoticeHost()
     }
 }
+
+/** How often the open database's file is checked for changes saved elsewhere. */
+private const val CHECK_INTERVAL_MS = 10_000L
