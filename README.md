@@ -28,6 +28,10 @@ Icons are [Material Symbols](https://github.com/google/material-design-icons) (A
 see `third_party/material-symbols/`), matched one by one to the iPhone app's icons. The iPhone
 app uses Apple's SF Symbols, which Apple allows only in apps for Apple devices.
 
+Passphrases use the [EFF Large Wordlist](https://www.eff.org/dice), © Electronic Frontier
+Foundation, licensed [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/)
+(`core/src/main/resources/io/github/soloincode/savekey/core/eff_large_wordlist.txt`).
+
 ## Building
 
 Open the folder in Android Studio, or from a terminal:
@@ -46,9 +50,11 @@ These files were copied from [SaveKey](https://github.com/Solo-in-Code/SaveKey-f
 - `core/src/test/resources/fixtures/` from `Packages/KeePassCore/Tests/KeePassCoreTests/Fixtures/`
 - `tools/localization/tables/` from `Tools/Localization/strings_*.py`
 - `branding/` from `Branding/`
+- `core/src/main/resources/.../eff_large_wordlist.txt` from `Packages/KeePassCore/Sources/KeePassCore/Resources/`
 
 When the iPhone repo adds a test database or translations, copy them here too, so both apps keep
-reading files the same way and use the same words.
+reading files the same way and use the same words. The iPhone ↔ Android check
+(`tools/crosscheck/`) also runs every week against the latest iPhone app.
 
 ## License
 

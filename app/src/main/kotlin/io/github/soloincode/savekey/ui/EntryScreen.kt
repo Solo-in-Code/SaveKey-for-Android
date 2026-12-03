@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -32,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.PasswordStrength
+import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.data.Toasts
 import java.time.Instant
@@ -65,16 +69,42 @@ fun EntryScreen(uuid: UUID) {
     val context = LocalContext.current
     val c = SK.colors
     val db = Session.database ?: return
-    val entry = db.entry(uuid)
+    // Session.changes: read again after every edit.
+    val changes = Session.changes
+    val entry = remember(db, uuid, changes) { db.entry(uuid) }
     if (entry == null) {
         LaunchedEffect(uuid) { Session.back(context) }
         return
     }
     val untitled = stringResource(R.string.no_title)
+    val writable = Session.isWritable
+    var menu by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = c.background,
-        topBar = { InlineTitleBar(entry.title.ifEmpty { untitled }) },
+        topBar = {
+            InlineTitleBar(entry.title.ifEmpty { untitled }) {
+                if (writable) {
+                    GlassButton(R.drawable.ms_edit, stringResource(R.string.edit)) {
+                        Session.push(Screen.EditEntry(entry.uuid, entry.parent?.uuid ?: db.root.uuid))
+                    }
+                    Box {
+                        GlassButton(R.drawable.ms_more_horiz, stringResource(R.string.more)) { menu = true }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete), color = c.red) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ms_delete), contentDescription = null, tint = c.red) },
+                                onClick = {
+                                    menu = false
+                                    deleting = true
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        },
     ) { padding ->
         Column(
             Modifier
@@ -82,6 +112,7 @@ fun EntryScreen(uuid: UUID) {
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            SaveBanner()
             Spacer(Modifier.height(16.dp))
             Header(entry, db.meta.customIcon(entry.customIconUUID))
 
@@ -146,6 +177,21 @@ fun EntryScreen(uuid: UUID) {
                 }
             }
             Spacer(Modifier.height(40.dp))
+        }
+    }
+
+    if (deleting) {
+        val permanent = db.isInRecycleBin(entry) || !db.meta.recycleBinEnabled
+        ConfirmDialog(
+            stringResource(R.string.delete_entry_title, entry.title.ifEmpty { untitled }),
+            stringResource(if (permanent) R.string.delete_entry_permanent else R.string.delete_entry_to_bin),
+            stringResource(R.string.delete),
+            onDismiss = { deleting = false },
+        ) {
+            deleting = false
+            db.delete(entry)
+            Session.commit(context)
+            Session.back(context)
         }
     }
 }
@@ -291,7 +337,7 @@ private fun CopyButton(label: String, onClick: () -> Unit) {
     }
 }
 
-private fun colouredPassword(value: String, c: SaveKeyPalette): AnnotatedString = buildAnnotatedString {
+internal fun colouredPassword(value: String, c: SaveKeyPalette): AnnotatedString = buildAnnotatedString {
     var i = 0
     while (i < value.length) {
         val cp = value.codePointAt(i)
@@ -309,7 +355,7 @@ private fun AnnotatedString.Builder.appendCodePoint(cp: Int) = append(String(Cha
 
 /** Coloured bar and "Strong · 87 bits", like the iPhone app. */
 @Composable
-private fun StrengthBar(bits: Double) {
+internal fun StrengthBar(bits: Double) {
     val c = SK.colors
     val strength = PasswordStrength.of(bits)
     val colour = when (strength) {

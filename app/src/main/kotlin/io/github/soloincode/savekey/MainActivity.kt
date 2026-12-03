@@ -17,6 +17,7 @@ import androidx.fragment.app.FragmentActivity
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.ui.DatabasesScreen
+import io.github.soloincode.savekey.ui.EditEntryScreen
 import io.github.soloincode.savekey.ui.EntryScreen
 import io.github.soloincode.savekey.ui.GroupScreen
 import io.github.soloincode.savekey.ui.SamsungNoticeHost
@@ -62,6 +63,7 @@ private fun AppRoot() {
             is Screen.Unlock -> UnlockScreen(screen.uri)
             is Screen.Group -> GroupScreen(screen.uuid)
             is Screen.Entry -> EntryScreen(screen.uuid)
+            is Screen.EditEntry -> EditEntryScreen(screen.uuid, screen.group)
         }
         ToastHost()
         SamsungNoticeHost()

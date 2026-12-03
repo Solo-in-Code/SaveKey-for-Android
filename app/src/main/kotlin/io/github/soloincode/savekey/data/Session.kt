@@ -4,10 +4,13 @@ package io.github.soloincode.savekey.data
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.soloincode.savekey.core.CompositeKey
 import io.github.soloincode.savekey.core.Database
+import io.github.soloincode.savekey.core.EntryDraft
 import java.util.UUID
 
 /** The screens of the app. The back stack lives in [Session] so it survives screen rotation. */
@@ -16,11 +19,17 @@ sealed interface Screen {
     data class Unlock(val uri: String) : Screen
     data class Group(val uuid: UUID) : Screen
     data class Entry(val uuid: UUID) : Screen
+
+    /** Edits the entry [uuid], or makes a new one in [group] when [uuid] is null. */
+    data class EditEntry(val uuid: UUID?, val group: UUID) : Screen
 }
 
+/** A database just opened: what [Session] needs to show and save it. */
+class Unlocked(val database: Database, val key: CompositeKey, val fileHash: ByteArray)
+
 /**
- * The open database, held only in memory. Locking drops it; the app process ending drops it too,
- * so a database is never left unlocked on disk.
+ * The open database and its key, held only in memory. Locking drops them; the app process ending
+ * drops them too, so a database is never left unlocked on disk.
  */
 object Session {
     /** Seconds in the background before the database locks (iPhone default). */
@@ -31,6 +40,28 @@ object Session {
     var ref by mutableStateOf<DatabaseRef?>(null)
         private set
 
+    /** Kept while unlocked, to save changes (as the iPhone app does). */
+    var key: CompositeKey? = null
+        private set
+
+    /** False if Android gave SaveKey read-only access to the file: no editing then. */
+    var isWritable by mutableStateOf(false)
+        private set
+
+    /** Goes up after every change, so screens showing the database draw it again. */
+    var changes by mutableIntStateOf(0)
+        private set
+
+    /**
+     * Edits in progress, by screen. Kept here (in memory only, wiped on lock) rather than in the
+     * activity's saved state, which Android may write to disk; it survives screen rotation.
+     */
+    val drafts = HashMap<Screen, EntryDraft>()
+
+    /** Changes with every unlock, so a save that finishes after locking is ignored. */
+    var unlockId = 0
+        private set
+
     val backStack = mutableStateListOf<Screen>(Screen.Databases)
     val current: Screen get() = backStack.last()
 
@@ -38,6 +69,11 @@ object Session {
 
     fun push(screen: Screen) {
         backStack.add(screen)
+    }
+
+    /** Closes the screen on top without the lock rule of [back] (editors). */
+    fun pop() {
+        if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
     }
 
     /** Goes back one screen. Leaving the top group of a database locks it. */
@@ -51,9 +87,31 @@ object Session {
         }
     }
 
-    fun unlocked(ref: DatabaseRef, db: Database) {
+    fun unlocked(context: Context, ref: DatabaseRef, unlocked: Unlocked) {
         this.ref = ref
+        database = unlocked.database
+        key = unlocked.key
+        isWritable = Files.isWritable(context, ref.uri)
+        unlockId++
+        changes++
+        drafts.clear()
+        DatabaseSaver.reset(unlocked.fileHash)
+        backStack.clear()
+        backStack.add(Screen.Databases)
+        backStack.add(Screen.Group(unlocked.database.root.uuid))
+    }
+
+    /** Call after changing the database: redraws the screens and saves the file. */
+    fun commit(context: Context) {
+        changes++
+        if (isWritable) DatabaseSaver.save(context)
+    }
+
+    /** The file's own version replaces the open database (after a conflict). Back to the top group. */
+    fun reloaded(db: Database, fileHash: ByteArray) {
         database = db
+        changes++
+        DatabaseSaver.reset(fileHash)
         backStack.clear()
         backStack.add(Screen.Databases)
         backStack.add(Screen.Group(db.root.uuid))
@@ -62,6 +120,10 @@ object Session {
     fun lock(context: Context) {
         database = null
         ref = null
+        key = null
+        unlockId++
+        drafts.clear()
+        DatabaseSaver.reset(null)
         backStack.clear()
         backStack.add(Screen.Databases)
         SecureClipboard.clearPending(context)

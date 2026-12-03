@@ -216,20 +216,46 @@ object Kdbx {
      * Writes the database as KDBX 4. Reuses the cached derived key when the master key and
      * KDF settings are unchanged, so saving is fast.
      */
-    fun save(db: Database, key: CompositeKey): ByteArray {
-        val settings = db.settings
+    fun save(db: Database, key: CompositeKey): ByteArray = prepareSave(db, key).bytes()
+
+    /**
+     * A save in two steps. [prepareSave] reads the database (quick: it builds the XML); call it where
+     * the database is edited, e.g. on the main thread. [PreparedSave.bytes] does the slow part (key
+     * derivation if not cached, compression, encryption) and can run on any thread, while the
+     * database is edited again.
+     */
+    class PreparedSave internal constructor(private val work: () -> ByteArray) {
+        fun bytes(): ByteArray = work()
+    }
+
+    fun prepareSave(db: Database, key: CompositeKey): PreparedSave {
+        val settings = db.settings.copy()
         val v41 = XmlMapping.needsVersion41(db) || settings.formatVersion >= VERSION_41
         val version = if (v41) VERSION_41 else VERSION_40
-
+        val rawKey = key.rawKey.copyOf()
         val cache = db.transformCache
-        val transformed = if (cache != null && cache.rawKey.contentEquals(key.rawKey) && cache.kdf == settings.kdf) {
-            cache.transformed
-        } else {
-            settings.kdf.transform(key.rawKey).also {
-                db.transformCache = Database.TransformCache(key.rawKey.copyOf(), settings.kdf, it)
-            }
-        }
+        val cached = if (cache != null && cache.rawKey.contentEquals(rawKey) && cache.kdf == settings.kdf) cache.transformed else null
+        val publicCustomData = db.publicCustomData?.copyOf()
+        val pool = XmlMapping.BinaryPool()
+        db.meta.generator = "SaveKey"
+        val document = XmlMapping.buildDocument(db, pool, v41)
+        db.settings.formatVersion = version
+        return PreparedSave { finishSave(db, settings, version, rawKey, cached, publicCustomData, pool, document) }
+    }
 
+    private fun finishSave(
+        db: Database,
+        settings: DatabaseSettings,
+        version: Long,
+        rawKey: ByteArray,
+        cached: ByteArray?,
+        publicCustomData: ByteArray?,
+        pool: XmlMapping.BinaryPool,
+        document: XNode,
+    ): ByteArray {
+        val transformed = cached ?: settings.kdf.transform(rawKey).also {
+            db.transformCache = Database.TransformCache(rawKey.copyOf(), settings.kdf, it)
+        }
         val masterSeed = SecureRandom.bytes(32)
         val iv = SecureRandom.bytes(settings.cipher.ivLength)
         val innerKey = SecureRandom.bytes(64)
@@ -245,7 +271,7 @@ object Kdbx {
         field(H_MASTER_SEED, masterSeed)
         field(H_ENCRYPTION_IV, iv)
         field(H_KDF_PARAMETERS, settings.kdf.dictionary.serialized())
-        db.publicCustomData?.let { field(H_PUBLIC_CUSTOM_DATA, it) }
+        publicCustomData?.let { field(H_PUBLIC_CUSTOM_DATA, it) }
         field(H_END, byteArrayOf(0x0D, 0x0A, 0x0D, 0x0A))
         val headerBytes = h.toByteArray()
 
@@ -253,9 +279,6 @@ object Kdbx {
         val masterKey = Hash.sha256(masterSeed, transformed)
 
         // Inner header + XML
-        val pool = XmlMapping.BinaryPool()
-        db.meta.generator = "SaveKey"
-        val document = XmlMapping.buildDocument(db, pool, v41)
         val inner = ByteWriter()
         fun innerField(id: Int, value: ByteArray) {
             inner.u8(id); inner.i32(value.size); inner.append(value)
@@ -289,7 +312,6 @@ object Kdbx {
             index++
         }
 
-        db.settings.formatVersion = version
         return out.toByteArray()
     }
 }

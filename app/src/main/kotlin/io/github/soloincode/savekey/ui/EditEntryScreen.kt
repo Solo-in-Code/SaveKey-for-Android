@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.soloincode.savekey.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.core.EntryDraft
+import io.github.soloincode.savekey.core.PasswordStrength
+import io.github.soloincode.savekey.data.Session
+import java.util.UUID
+
+/** Edits an entry, or makes a new one in [groupUuid] when [uuid] is null. Layout as on iPhone. */
+@Composable
+fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
+    val context = LocalContext.current
+    val c = SK.colors
+    val db = Session.database ?: return
+    val entry = uuid?.let { db.entry(it) }
+    val group = db.group(groupUuid)
+    if ((uuid != null && entry == null) || group == null || !Session.isWritable) {
+        LaunchedEffect(uuid) { Session.pop() }
+        return
+    }
+    val screen = Session.current
+    val original = remember(uuid) { entry?.let { EntryDraft.of(it) } ?: EntryDraft.new(db) }
+    var draft by remember(uuid) { mutableStateOf(Session.drafts[screen] ?: original) }
+    fun update(d: EntryDraft) {
+        draft = d
+        Session.drafts[screen] = d
+    }
+    var showPassword by remember { mutableStateOf(entry == null) }
+    var revealed by remember { mutableStateOf(setOf<Long>()) }
+    var generator by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val changed = !draft.sameAs(original)
+
+    fun close() {
+        Session.drafts.remove(screen)
+        Session.pop()
+    }
+
+    fun save() {
+        when (val p = draft.problem()) {
+            null -> {}
+            EntryDraft.Problem.FieldWithoutName -> {
+                problem = context.getString(R.string.field_needs_name)
+                return
+            }
+            is EntryDraft.Problem.ReservedName -> {
+                problem = context.getString(R.string.field_name_reserved, p.name)
+                return
+            }
+            is EntryDraft.Problem.DuplicateName -> {
+                problem = context.getString(R.string.field_name_twice, p.name)
+                return
+            }
+        }
+        if (entry == null) {
+            draft.saveNew(group, db)
+        } else if (changed) {
+            draft.saveEdit(entry, db)
+        }
+        if (entry == null || changed) Session.commit(context)
+        close()
+    }
+
+    BackHandler { if (changed) confirmDiscard = true else close() }
+
+    Scaffold(
+        containerColor = c.background,
+        topBar = {
+            InlineTitleBar(
+                stringResource(if (entry == null) R.string.new_entry else R.string.edit_entry),
+                navigation = { GlassButton(R.drawable.ms_close, stringResource(R.string.cancel)) { if (changed) confirmDiscard = true else close() } },
+                actions = { GlassButton(R.drawable.ms_check, stringResource(R.string.save)) { save() } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Spacer(Modifier.height(16.dp))
+            GroupedRow(0, 1) {
+                FormField(draft.title, { update(draft.copy(title = it)) }, stringResource(R.string.title), capitalization = KeyboardCapitalization.Sentences)
+            }
+
+            SectionHeader(stringResource(R.string.credentials))
+            GroupedRow(0, 3) {
+                FormField(draft.userName, { update(draft.copy(userName = it)) }, stringResource(R.string.username), keyboard = KeyboardType.Email)
+            }
+            GroupedRow(1, 3) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FormField(draft.password, { update(draft.copy(password = it)) }, stringResource(R.string.password), hidden = !showPassword, monospace = true)
+                        IconButton(onClick = { showPassword = !showPassword }, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                painterResource(if (showPassword) R.drawable.ms_visibility_off_outline else R.drawable.ms_visibility_outline),
+                                contentDescription = stringResource(if (showPassword) R.string.hide else R.string.show),
+                                tint = c.accent,
+                            )
+                        }
+                        IconButton(onClick = { generator = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(painterResource(R.drawable.ms_password), contentDescription = stringResource(R.string.generate_password), tint = c.accent)
+                        }
+                    }
+                    if (draft.password.isNotEmpty()) {
+                        StrengthBar(PasswordStrength.estimateBits(draft.password))
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+            }
+            GroupedRow(2, 3) {
+                FormField(draft.url, { update(draft.copy(url = it)) }, stringResource(R.string.url), keyboard = KeyboardType.Uri)
+            }
+
+            SectionHeader(stringResource(R.string.custom_fields))
+            val fields = draft.fields
+            val rows = fields.size + 1
+            fields.forEachIndexed { i, f ->
+                GroupedRow(i, rows) {
+                    Column(Modifier.weight(1f)) {
+                        Row {
+                            FormField(
+                                f.key,
+                                { v -> update(draft.copy(fields = fields.map { if (it.id == f.id) it.copy(key = v) else it })) },
+                                stringResource(R.string.field_name),
+                                fontSize = 13.sp,
+                            )
+                        }
+                        Row {
+                            FormField(
+                                f.value,
+                                { v -> update(draft.copy(fields = fields.map { if (it.id == f.id) it.copy(value = v) else it })) },
+                                stringResource(R.string.value),
+                                hidden = f.isProtected && f.id !in revealed,
+                            )
+                        }
+                    }
+                    if (f.isProtected) {
+                        IconButton(onClick = { revealed = if (f.id in revealed) revealed - f.id else revealed + f.id }, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                painterResource(if (f.id in revealed) R.drawable.ms_visibility_off_outline else R.drawable.ms_visibility_outline),
+                                contentDescription = stringResource(if (f.id in revealed) R.string.hide else R.string.show),
+                                tint = c.accent,
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = { update(draft.copy(fields = fields.map { if (it.id == f.id) it.copy(isProtected = !it.isProtected) else it })) },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            painterResource(if (f.isProtected) R.drawable.ms_lock else R.drawable.ms_lock_open),
+                            contentDescription = stringResource(if (f.isProtected) R.string.protected_field else R.string.not_protected_field),
+                            tint = if (f.isProtected) c.accent else c.tertiaryText,
+                        )
+                    }
+                    IconButton(onClick = { update(draft.copy(fields = fields.filter { it.id != f.id })) }, modifier = Modifier.size(36.dp)) {
+                        Icon(painterResource(R.drawable.ms_do_not_disturb_on), contentDescription = stringResource(R.string.remove_field), tint = c.red)
+                    }
+                }
+            }
+            GroupedRow(fields.size, rows, onClick = { update(draft.withField()) }) {
+                Icon(painterResource(R.drawable.ms_add_circle), contentDescription = null, tint = c.green, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.add_field), fontSize = 17.sp, color = c.accent)
+            }
+            SectionFooter(stringResource(R.string.custom_fields_footer))
+
+            SectionHeader(stringResource(R.string.notes))
+            GroupedRow(0, 1) {
+                FormField(
+                    draft.notes,
+                    { update(draft.copy(notes = it)) },
+                    stringResource(R.string.notes),
+                    singleLine = false,
+                    capitalization = KeyboardCapitalization.Sentences,
+                    minHeight = 100.dp,
+                )
+            }
+
+            SectionHeader(stringResource(R.string.tags))
+            GroupedRow(0, 1) {
+                FormField(draft.tags, { update(draft.copy(tags = it)) }, stringResource(R.string.tags_placeholder))
+            }
+
+            if (entry != null) SectionFooter(stringResource(R.string.edit_not_yet))
+            Spacer(Modifier.height(40.dp))
+        }
+    }
+
+    if (generator) {
+        GeneratorDialog(onDismiss = { generator = false }) {
+            update(draft.copy(password = it))
+            showPassword = true
+            generator = false
+        }
+    }
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(R.string.discard_changes_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDiscard = false
+                    close()
+                }) { Text(stringResource(R.string.discard_changes), color = c.red) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.keep_editing)) } },
+        )
+    }
+    problem?.let { message ->
+        AlertDialog(
+            onDismissRequest = { problem = null },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { problem = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+}
+

@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -110,6 +111,7 @@ class AutofillActivity : FragmentActivity() {
 
 @Composable
 private fun AutofillRoot(form: LoginForm, label: String, onPick: (KPEntry) -> Unit, onCancel: () -> Unit) {
+    val context = LocalContext.current
     BackHandler { onCancel() }
     val close: @Composable () -> Unit = { GlassButton(R.drawable.ms_close, stringResource(R.string.cancel), onCancel) }
     val db = Session.database
@@ -130,9 +132,9 @@ private fun AutofillRoot(form: LoginForm, label: String, onPick: (KPEntry) -> Un
         UnlockScreen(
             selected,
             onUnlocked = { ref, unlocked ->
-                Session.unlocked(ref, unlocked)
+                Session.unlocked(context, ref, unlocked)
                 // Exactly one login for this app or website: fill it straight away.
-                Matching.matches(unlocked, form).singleOrNull()?.let(onPick)
+                Matching.matches(unlocked.database, form).singleOrNull()?.let(onPick)
             },
             navigation = close,
             actions = {
