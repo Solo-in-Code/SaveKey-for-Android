@@ -151,6 +151,43 @@ class KPEntry(var uuid: UUID = UUID.randomUUID()) {
         return e
     }
 
+    /**
+     * Takes the content and times of another version of this entry (merging). Identity, location
+     * and history stay; access time and usage count keep the larger value. As on iPhone.
+     */
+    internal fun takeContent(other: KPEntry) {
+        iconID = other.iconID
+        customIconUUID = other.customIconUUID
+        foregroundColor = other.foregroundColor
+        backgroundColor = other.backgroundColor
+        overrideURL = other.overrideURL
+        tags = other.tags
+        qualityCheck = other.qualityCheck
+        fields.clear()
+        other.fields.mapTo(fields) { it.copy() }
+        attachments.clear()
+        attachments.addAll(other.attachments)
+        autoType = other.autoType?.deepCopy()
+        customData = other.customData
+        unknownChildren.clear()
+        other.unknownChildren.mapTo(unknownChildren) { it.deepCopy() }
+        times.creation = other.times.creation
+        times.lastModification = other.times.lastModification
+        times.expiry = other.times.expiry
+        times.expires = other.times.expires
+        times.lastAccess = maxOf(times.lastAccess, other.times.lastAccess)
+        times.usageCount = maxOf(times.usageCount, other.times.usageCount)
+    }
+
+    /** Becomes an exact copy of [other] (content, times and history), keeping only its own identity. */
+    internal fun takeEverything(other: KPEntry) {
+        takeContent(other)
+        times = other.times.copy()
+        previousParentGroup = other.previousParentGroup
+        history.clear()
+        other.history.mapTo(history) { it.copy(includeHistory = false) }
+    }
+
     /** Records the current state in the history, trimming to [maxItems] (negative = unlimited). */
     fun backupToHistory(maxItems: Int, maxSize: Int = -1) {
         history.add(copy(includeHistory = false))
@@ -232,6 +269,64 @@ class KPGroup(var uuid: UUID = UUID.randomUUID(), var name: String) {
         _groups.removeAll { it === group }
         if (group.parent === this) group.parent = null
     }
+
+    /** Makes these the group's children, in this order (mirroring another copy). */
+    internal fun replaceChildren(groups: List<KPGroup>, entries: List<KPEntry>) {
+        for (g in _groups) if (g.parent === this && groups.none { it === g }) g.parent = null
+        for (e in _entries) if (e.parent === this && entries.none { it === e }) e.parent = null
+        _groups.clear()
+        _entries.clear()
+        for (g in groups) {
+            g.parent?.takeIf { it !== this }?.remove(g)
+            g.parent = this
+            _groups.add(g)
+        }
+        for (e in entries) {
+            e.parent?.takeIf { it !== this }?.remove(e)
+            e.parent = this
+            _entries.add(e)
+        }
+    }
+
+    /** Orders the entries (used by tests and sorting). */
+    internal fun sortEntries(comparator: Comparator<KPEntry>) {
+        _entries.sortWith(comparator)
+    }
+
+    /**
+     * Takes the name, notes, icon, times and settings of another version of this group (merging).
+     * With [includingLocation] the location fields and the expanded state are copied too.
+     */
+    internal fun takeProperties(other: KPGroup, includingLocation: Boolean) {
+        name = other.name
+        notes = other.notes
+        iconID = other.iconID
+        customIconUUID = other.customIconUUID
+        defaultAutoTypeSequence = other.defaultAutoTypeSequence
+        enableAutoType = other.enableAutoType
+        enableSearching = other.enableSearching
+        tags = other.tags
+        customData = other.customData
+        unknownChildren.clear()
+        other.unknownChildren.mapTo(unknownChildren) { it.deepCopy() }
+        if (includingLocation) {
+            times = other.times.copy()
+            previousParentGroup = other.previousParentGroup
+            isExpanded = other.isExpanded
+            lastTopVisibleEntry = other.lastTopVisibleEntry
+        } else {
+            val location = times.locationChanged
+            val lastAccess = maxOf(times.lastAccess, other.times.lastAccess)
+            val usage = maxOf(times.usageCount, other.times.usageCount)
+            times = other.times.copy()
+            times.locationChanged = location
+            times.lastAccess = lastAccess
+            times.usageCount = usage
+        }
+    }
+
+    /** A copy of this group's own properties (same UUID) without entries or subgroups. */
+    internal fun copyWithoutChildren(): KPGroup = KPGroup(uuid, name).also { it.takeProperties(this, includingLocation = true) }
 
     /** All entries in this group and its descendants. */
     val allEntries: List<KPEntry>

@@ -101,6 +101,9 @@ object KeePassIcons {
         R.drawable.ms_smartphone, // 68 BlackBerry — candybarphone
     )
 
+    /** How many standard icons there are (ids 0 until count). */
+    val count: Int get() = icons.size
+
     @DrawableRes
     fun forId(id: Int): Int = if (id in icons.indices) icons[id] else R.drawable.ms_key_vertical
 }

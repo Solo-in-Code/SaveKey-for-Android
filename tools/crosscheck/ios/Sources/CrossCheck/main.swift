@@ -5,6 +5,7 @@
 //
 //   CrossCheck write DIR   saves the samples with the iPhone engine, with their dumps
 //   CrossCheck verify DIR  reads files another engine saved and compares the dumps
+//   CrossCheck merge ANDROID_DIR IPHONE_DIR OUT.json   merges the two engines' samples both ways
 //
 // The dump is the iPhone engine's own test dump (KDBXTests.dump).
 import Foundation
@@ -195,9 +196,50 @@ func verify(_ dir: URL) throws -> [String] {
     return problems
 }
 
+// MARK: - Merge (as CrossCheck.writeMerges in Kotlin)
+
+let mergeSample = "aes_argon2id"
+let mergePassword = "correct horse"
+
+/// Merges the Android and iPhone copies of the sample both ways and writes the results, which must
+/// equal the Android engine's for the same inputs.
+func writeMerges(android: URL, iphone: URL, out: URL) throws {
+    func open(_ dir: URL) throws -> Database {
+        try KDBX.open(try Data(contentsOf: dir.appendingPathComponent(mergeSample + ".kdbx")),
+                      key: try CompositeKey(password: mergePassword, keyFileData: nil))
+    }
+    func result(_ local: Database, _ remote: Database) -> [String: Any] {
+        let s = local.merge(from: remote)
+        return [
+            "dump": dump(local),
+            "fingerprint": hex(local.contentFingerprint()),
+            "summary": [s.entriesAdded, s.entriesUpdated, s.entriesMoved, s.entriesDeleted,
+                        s.groupsAdded, s.groupsUpdated, s.groupsMoved, s.groupsDeleted],
+        ]
+    }
+    let results: [String: Any] = [
+        "androidMergesIphone": result(try open(android), try open(iphone)),
+        "iphoneMergesAndroid": result(try open(iphone), try open(android)),
+        "androidMergesItself": result(try open(android), try open(android)),
+    ]
+    let json = try JSONSerialization.data(withJSONObject: results, options: [.sortedKeys])
+    try json.write(to: out)
+}
+
 let args = CommandLine.arguments
+if args.count == 5, args[1] == "merge" {
+    do {
+        try writeMerges(android: URL(fileURLWithPath: args[2], isDirectory: true),
+                        iphone: URL(fileURLWithPath: args[3], isDirectory: true),
+                        out: URL(fileURLWithPath: args[4]))
+        exit(0)
+    } catch {
+        FileHandle.standardError.write(Data("error: \(error)\n".utf8))
+        exit(1)
+    }
+}
 guard args.count == 3, ["write", "verify"].contains(args[1]) else {
-    FileHandle.standardError.write(Data("usage: CrossCheck write|verify DIR\n".utf8))
+    FileHandle.standardError.write(Data("usage: CrossCheck write|verify DIR, or CrossCheck merge ANDROID_DIR IPHONE_DIR OUT.json\n".utf8))
     exit(2)
 }
 let dir = URL(fileURLWithPath: args[2], isDirectory: true)

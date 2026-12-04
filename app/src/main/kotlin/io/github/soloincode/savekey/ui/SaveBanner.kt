@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,19 +29,17 @@ import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.data.DatabaseSaver
 import io.github.soloincode.savekey.data.SaveState
-import kotlinx.coroutines.launch
+import io.github.soloincode.savekey.data.Session
 
 /**
- * Shown above the content when the last save failed or the file changed elsewhere. Nothing is
- * shown while saves succeed, as on iPhone.
+ * Shown above the content when the last save failed, or when the file was saved elsewhere with
+ * another master key (which can't be merged). Nothing is shown while saves succeed, as on iPhone.
  */
 @Composable
 fun SaveBanner() {
     val context = LocalContext.current
     val c = SK.colors
-    val scope = rememberCoroutineScope()
-    var confirm by remember { mutableStateOf<Boolean?>(null) } // true: keep mine, false: use theirs
-    var reloadError by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf(false) }
     val state = DatabaseSaver.state
     if (state !is SaveState.Failed && state !is SaveState.Conflict) return
 
@@ -66,7 +63,7 @@ fun SaveBanner() {
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 if (state is SaveState.Conflict) {
-                    TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.use_other_version), color = c.accent) }
+                    TextButton(onClick = { Session.lock(context) }) { Text(stringResource(R.string.lock), color = c.accent) }
                     TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.keep_my_version), color = c.accent) }
                 } else {
                     TextButton(onClick = { DatabaseSaver.save(context) }) { Text(stringResource(R.string.try_again), color = c.accent) }
@@ -75,38 +72,18 @@ fun SaveBanner() {
         }
     }
 
-    when (confirm) {
-        true -> AlertDialog(
-            onDismissRequest = { confirm = null },
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.keep_my_version_title)) },
             text = { Text(stringResource(R.string.keep_my_version_text)) },
             confirmButton = {
                 TextButton(onClick = {
-                    confirm = null
+                    confirm = false
                     DatabaseSaver.save(context, force = true)
                 }) { Text(stringResource(R.string.keep_my_version), color = c.red) }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) } },
-        )
-        false -> AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text(stringResource(R.string.use_other_version_title)) },
-            text = { Text(stringResource(R.string.use_other_version_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirm = null
-                    scope.launch { reloadError = DatabaseSaver.reload(context) }
-                }) { Text(stringResource(R.string.use_other_version), color = c.red) }
-            },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) } },
-        )
-        null -> {}
-    }
-    reloadError?.let { message ->
-        AlertDialog(
-            onDismissRequest = { reloadError = null },
-            text = { Text(message) },
-            confirmButton = { TextButton(onClick = { reloadError = null }) { Text(stringResource(R.string.ok)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

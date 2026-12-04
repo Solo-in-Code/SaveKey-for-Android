@@ -142,7 +142,7 @@
     <string name="custom_fields_footer">Tap the lock to mark a field as protected (hidden and encrypted in memory).</string>
     <string name="tags">Tags</string>
     <string name="tags_placeholder">e.g. work, finance</string>
-    <string name="edit_not_yet">Icon, expiry, attachments and one-time passwords can’t be edited on Android yet; they are kept as they are.</string>
+    <string name="edit_not_yet">Attachments and one-time passwords can’t be edited on Android yet; they are kept as they are.</string>
     <string name="field_needs_name">Custom fields need a name.</string>
     <string name="field_name_reserved">“%1$s” is a reserved field name.</string>
     <string name="field_name_twice">There are two fields named “%1$s”.</string>
@@ -159,18 +159,25 @@
     <string name="empty_recycle_bin_title">Empty the Recycle Bin?</string>
     <string name="empty_recycle_bin_text">Everything in it is deleted for good. This can’t be undone.</string>
     <string name="not_saved">Changes not saved</string>
-    <string name="not_saved_changed_elsewhere">Not saved: the file changed elsewhere</string>
-    <string name="changed_elsewhere_text">Another device or app saved this database since SaveKey opened it. SaveKey can’t merge changes yet, so it didn’t overwrite them.</string>
+    <string name="not_saved_changed_elsewhere">Not saved: the file has another master key</string>
+    <string name="changed_elsewhere_text">The file was saved elsewhere with a different master key, so SaveKey can’t merge it. Keep this version (it replaces that one), or lock and unlock with the new master key.</string>
     <string name="keep_my_version">Keep mine</string>
     <string name="keep_my_version_title">Overwrite the other version?</string>
-    <string name="keep_my_version_text">The changes saved elsewhere since SaveKey opened the database will be lost.</string>
-    <string name="use_other_version">Use theirs</string>
-    <string name="use_other_version_title">Open the other version?</string>
-    <string name="use_other_version_text">The changes you made here since the last save will be lost.</string>
+    <string name="keep_my_version_text">The version saved elsewhere, and its master key, will be replaced by this one.</string>
     <string name="try_again">Try again</string>
+    <string name="icon">Icon</string>
+    <string name="custom_icons">Custom icons</string>
+    <string name="standard_icons">Standard icons</string>
+    <string name="add_icon_from_photos">Add custom icon from Photos</string>
+    <string name="image_unreadable">The image could not be read.</string>
+    <string name="change_icon">Change icon</string>
+    <string name="move">Move</string>
+    <string name="move_to">Move to</string>
+    <string name="expiration">Expiration</string>
+    <string name="expires_on">Expires on</string>
+    <string name="merged_changes">Merged changes from another device</string>
     <string name="save_not_verified">The file didn’t read back as written, so SaveKey put the previous version back.</string>
     <string name="save_no_permission">SaveKey isn’t allowed to change this file any more. Remove the database and add it again.</string>
-    <string name="reload_other_key">The other version has a different master key. Lock and unlock with that key.</string>
 
     <!-- Generator -->
     <string name="generator">Generator</string>

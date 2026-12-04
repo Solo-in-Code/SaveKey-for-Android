@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,6 +81,7 @@ fun EntryScreen(uuid: UUID) {
     val writable = Session.isWritable
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = c.background,
@@ -92,6 +94,14 @@ fun EntryScreen(uuid: UUID) {
                     Box {
                         GlassButton(R.drawable.ms_more_horiz, stringResource(R.string.more)) { menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.move)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
+                                onClick = {
+                                    menu = false
+                                    moving = true
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete), color = c.red) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ms_delete), contentDescription = null, tint = c.red) },
@@ -112,74 +122,93 @@ fun EntryScreen(uuid: UUID) {
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SaveBanner()
-            Spacer(Modifier.height(16.dp))
-            Header(entry, db.meta.customIcon(entry.customIconUUID))
-
-            if (entry.times.isExpired) {
+            // Drawn again after every change (an edit, or a merge from another device): the entry is
+            // the same object, so Compose would otherwise keep what it drew before.
+            key(changes) {
+                SaveBanner()
                 Spacer(Modifier.height(16.dp))
-                GroupedRow(0, 1) {
-                    Icon(painterResource(R.drawable.ms_warning), contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.entry_expired, formatDate(entry.times.expiry)), fontSize = 15.sp, color = c.red)
-                }
-            }
+                Header(entry, db.meta.customIcon(entry.customIconUUID))
 
-            Credentials(entry)
-
-            val custom = entry.customFields
-            if (custom.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.fields))
-                custom.forEachIndexed { i, f ->
-                    if (f.isProtected) {
-                        SecretRow(f.key, f.value, i, custom.size, showStrength = false)
-                    } else {
-                        ValueRow(f.key, f.value, i, custom.size, secret = false)
+                if (entry.times.isExpired) {
+                    Spacer(Modifier.height(16.dp))
+                    GroupedRow(0, 1) {
+                        Icon(painterResource(R.drawable.ms_warning), contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.entry_expired, formatDate(entry.times.expiry)), fontSize = 15.sp, color = c.red)
                     }
                 }
-            }
 
-            if (entry.notes.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.notes))
-                GroupedRow(0, 1) {
-                    SelectionContainer {
-                        Text(entry.notes, fontSize = 16.sp, color = c.text, modifier = Modifier.padding(vertical = 4.dp))
-                    }
-                }
-            }
+                Credentials(entry)
 
-            if (entry.attachments.isNotEmpty()) {
-                val later = stringResource(R.string.attachments_later)
-                SectionHeader(stringResource(R.string.attachments))
-                entry.attachments.forEachIndexed { i, a ->
-                    GroupedRow(i, entry.attachments.size, onClick = { Toasts.show(later) }, dividerStart = 52.dp) {
-                        Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(a.name, fontSize = 17.sp, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(Formatter.formatShortFileSize(context, a.data.size.toLong()), fontSize = 12.sp, color = c.secondaryText)
+                val custom = entry.customFields
+                if (custom.isNotEmpty()) {
+                    SectionHeader(stringResource(R.string.fields))
+                    custom.forEachIndexed { i, f ->
+                        if (f.isProtected) {
+                            SecretRow(f.key, f.value, i, custom.size, showStrength = false)
+                        } else {
+                            ValueRow(f.key, f.value, i, custom.size, secret = false)
                         }
                     }
                 }
-            }
 
-            SectionHeader(stringResource(R.string.details))
-            val details = buildList {
-                add(stringResource(R.string.created) to formatDate(entry.times.creation))
-                add(stringResource(R.string.modified) to formatDate(entry.times.lastModification))
-                if (entry.times.expires) add(stringResource(R.string.expires) to formatDate(entry.times.expiry))
-                if (entry.history.isNotEmpty()) add(stringResource(R.string.history) to entry.history.size.toString())
-            }
-            details.forEachIndexed { i, (label, value) ->
-                GroupedRow(i, details.size) {
-                    Text(label, fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
-                    Text(value, fontSize = 17.sp, color = c.secondaryText)
+                if (entry.notes.isNotEmpty()) {
+                    SectionHeader(stringResource(R.string.notes))
+                    GroupedRow(0, 1) {
+                        SelectionContainer {
+                            Text(entry.notes, fontSize = 16.sp, color = c.text, modifier = Modifier.padding(vertical = 4.dp))
+                        }
+                    }
                 }
+
+                if (entry.attachments.isNotEmpty()) {
+                    val later = stringResource(R.string.attachments_later)
+                    SectionHeader(stringResource(R.string.attachments))
+                    entry.attachments.forEachIndexed { i, a ->
+                        GroupedRow(i, entry.attachments.size, onClick = { Toasts.show(later) }, dividerStart = 52.dp) {
+                            Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(a.name, fontSize = 17.sp, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(Formatter.formatShortFileSize(context, a.data.size.toLong()), fontSize = 12.sp, color = c.secondaryText)
+                            }
+                        }
+                    }
+                }
+
+                SectionHeader(stringResource(R.string.details))
+                val details = buildList {
+                    add(stringResource(R.string.created) to formatDate(entry.times.creation))
+                    add(stringResource(R.string.modified) to formatDate(entry.times.lastModification))
+                    if (entry.times.expires) add(stringResource(R.string.expires) to formatDate(entry.times.expiry))
+                    if (entry.history.isNotEmpty()) add(stringResource(R.string.history) to entry.history.size.toString())
+                }
+                details.forEachIndexed { i, (label, value) ->
+                    GroupedRow(i, details.size) {
+                        Text(label, fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
+                        Text(value, fontSize = 17.sp, color = c.secondaryText)
+                    }
+                }
+                Spacer(Modifier.height(40.dp))
             }
-            Spacer(Modifier.height(40.dp))
         }
     }
 
+    if (moving) {
+        GroupPickerDialog(
+            db,
+            stringResource(R.string.move_to),
+            current = entry.parent,
+            allowed = { true },
+            onDismiss = { moving = false },
+        ) { target ->
+            moving = false
+            if (target !== entry.parent) {
+                db.move(entry, target)
+                Session.commit(context)
+            }
+        }
+    }
     if (deleting) {
         val permanent = db.isInRecycleBin(entry) || !db.meta.recycleBinEnabled
         ConfirmDialog(
@@ -389,7 +418,7 @@ internal fun StrengthBar(bits: Double) {
 private val dateFormat: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 
-private fun formatDate(instant: Instant): String = dateFormat.format(instant)
+internal fun formatDate(instant: Instant): String = dateFormat.format(instant)
 
 private fun openUrl(context: Context, url: String, noBrowserMessage: String) {
     val full = if (url.contains("://")) url else "https://$url"

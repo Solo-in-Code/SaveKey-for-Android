@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.core
 
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+
 /**
  * The editable copy of an entry, as in the iPhone app's EntryDraft. The edit screen changes the
  * draft; [applyTo] writes it into the entry when the user saves.
  *
- * Not edited here yet, and kept as they are: icon, expiry, attachments and one-time-password fields.
+ * Not edited here yet, and kept as they are: attachments and one-time-password fields.
  */
 data class EntryDraft(
     val title: String = "",
@@ -16,6 +21,11 @@ data class EntryDraft(
     /** As typed: names separated by commas or semicolons. */
     val tags: String = "",
     val fields: List<Field> = emptyList(),
+    val iconID: Int = 0,
+    val customIconUUID: UUID? = null,
+    val expires: Boolean = false,
+    /** Used when [expires]; a new expiry starts six months ahead, as on iPhone. */
+    val expiry: Instant = defaultExpiry(),
 ) {
     /** A custom field; [id] keeps rows apart on screen while names are being typed. */
     data class Field(val id: Long, val key: String, val value: String, val isProtected: Boolean)
@@ -55,6 +65,10 @@ data class EntryDraft(
         set(KPEntry.URL, url)
         set(KPEntry.NOTES, notes)
         entry.tags = parsedTags
+        entry.iconID = iconID
+        entry.customIconUUID = customIconUUID
+        entry.times.expires = expires
+        if (expires) entry.times.expiry = expiry.truncatedTo(ChronoUnit.SECONDS)
         // Replace the custom fields, keeping one-time-password fields (not edited here yet).
         val otp = entry.fields.filter { isOtpField(it.key) }
         entry.fields.removeAll { it.key !in KPEntry.STANDARD_KEYS }
@@ -93,14 +107,22 @@ data class EntryDraft(
             notes = entry.notes,
             tags = entry.tags.joinToString(", "),
             fields = entry.customFields.filter { !isOtpField(it.key) }.map { Field(nextId(), it.key, it.value, it.isProtected) },
+            iconID = entry.iconID,
+            customIconUUID = entry.customIconUUID,
+            expires = entry.times.expires,
+            expiry = if (entry.times.expires) entry.times.expiry else defaultExpiry(),
         )
+
+        fun defaultExpiry(): Instant = ZonedDateTime.now().plusMonths(6).toInstant().truncatedTo(ChronoUnit.SECONDS)
 
         /** A new entry starts with the database's default username, as in KeePass. */
         fun new(db: Database) = EntryDraft(userName = db.meta.defaultUserName)
     }
 
-    /** Same content (field ids don't count). */
-    fun sameAs(other: EntryDraft): Boolean =
-        copy(fields = emptyList()) == other.copy(fields = emptyList()) &&
+    /** Same content (field ids don't count, nor the expiry date while it doesn't expire). */
+    fun sameAs(other: EntryDraft): Boolean {
+        fun plain(d: EntryDraft) = d.copy(fields = emptyList(), expiry = if (d.expires) d.expiry else Instant.EPOCH)
+        return plain(this) == plain(other) &&
             fields.map { Triple(it.key, it.value, it.isProtected) } == other.fields.map { Triple(it.key, it.value, it.isProtected) }
+    }
 }
