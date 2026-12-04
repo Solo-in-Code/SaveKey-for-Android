@@ -83,6 +83,8 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
     var generator by remember { mutableStateOf(false) }
     var iconPicker by remember { mutableStateOf(false) }
     var otpSetup by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -101,8 +103,6 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
             update(d)
         }
     }
-    var confirmDiscard by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
     val changed = !draft.sameAs(original)
 
     fun close() {
