@@ -103,7 +103,7 @@
     <string name="autofill">AutoFill</string>
     <string name="autofill_on">On</string>
     <string name="autofill_turn_on">Turn on</string>
-    <string name="autofill_footer">SaveKey fills in your logins in other apps and on websites, without the clipboard. Chrome: also turn on Settings → Autofill services → “Autofill using another service”.</string>
+    <string name="autofill_footer">SaveKey fills in your logins in other apps and on websites, without the clipboard, and offers to save new ones. Chrome: also turn on Settings → Autofill services → “Autofill using another service”.</string>
     <string name="autofill_not_available">This phone doesn’t offer AutoFill services.</string>
     <string name="autofill_unlock_to_fill">Unlock to fill</string>
     <string name="autofill_choose_login">Choose a login</string>
@@ -112,6 +112,19 @@
     <string name="autofill_suggested_for">Suggested for %1$s</string>
     <string name="autofill_no_match">No logins match %1$s. Search, or pick one below.</string>
     <string name="autofill_all_logins">All logins</string>
+    <string name="autofill_link">Link</string>
+    <string name="autofill_link_title">Link “%1$s” to %2$s?</string>
+    <string name="autofill_link_text">Next time, this login is offered in %1$s right away.</string>
+    <string name="save_login">Save login</string>
+    <string name="save_login_update">Update password</string>
+    <string name="save_login_new">New entry</string>
+    <string name="save_login_update_footer">The new password replaces the one in “%1$s”; the old one stays in its history.</string>
+    <string name="save_login_footer">Saved in %1$s.</string>
+    <string name="save_login_read_only">SaveKey can only read this database, so it can’t save logins to it.</string>
+    <string name="login_saved">Login saved</string>
+    <string name="group">Group</string>
+    <string name="website">Website</string>
+    <string name="app">App</string>
     <string name="autofill_no_databases_title">No databases</string>
     <string name="autofill_no_databases_text">Open SaveKey and add a database first. It will then be available here.</string>
     <!-- Editing and saving -->

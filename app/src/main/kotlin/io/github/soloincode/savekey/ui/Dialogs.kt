@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -69,14 +70,22 @@ fun GroupNameDialog(title: String, initial: String, onDismiss: () -> Unit, onSav
 
 /** Asks before something that removes or replaces data. */
 @Composable
-fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirm: String,
+    onDismiss: () -> Unit,
+    confirmColor: Color? = null,
+    dismissLabel: String? = null,
+    onConfirm: () -> Unit,
+) {
     val c = SK.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = c.red) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.accent) } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = confirmColor ?: c.red) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel ?: stringResource(R.string.cancel), color = c.accent) } },
     )
 }
 

@@ -34,6 +34,17 @@ object Matching {
         return exact + byTitle
     }
 
+    /**
+     * Links the entry to the app, so its login is offered there right away: an extra URL
+     * `androidapp://package`, the way KeePass2Android (and KeePassXC's additional URLs) store it.
+     */
+    fun link(entry: KPEntry, packageName: String) {
+        var n = 1
+        while (entry.field("KP2A_URL_$n") != null) n++
+        entry.setValue(UrlMatcher.ANDROID_APP_SCHEME + packageName, "KP2A_URL_$n")
+        entry.times.touch(modified = true)
+    }
+
     /** Entries with something to fill. */
     fun canFill(entry: KPEntry): Boolean = entry.userName.isNotEmpty() || entry.password.isNotEmpty()
 

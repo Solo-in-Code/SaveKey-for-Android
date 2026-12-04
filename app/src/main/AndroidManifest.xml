@@ -65,6 +65,13 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Saves a login typed in another app, after Android asked "Save to SaveKey?". -->
+        <activity
+            android:name=".autofill.SaveLoginActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
+
         <!-- QR scanner for one-time passwords (ZXing), with screenshots blocked. -->
         <activity
             android:name=".ui.SecureCaptureActivity"
