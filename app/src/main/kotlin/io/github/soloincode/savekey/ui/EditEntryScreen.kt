@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.EntryDraft
+import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.PasswordStrength
 import io.github.soloincode.savekey.data.Session
 import java.time.Instant
@@ -73,6 +74,7 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
     var revealed by remember { mutableStateOf(setOf<Long>()) }
     var generator by remember { mutableStateOf(false) }
     var iconPicker by remember { mutableStateOf(false) }
+    var otpSetup by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val changed = !draft.sameAs(original)
@@ -167,6 +169,33 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 FormField(draft.url, { update(draft.copy(url = it)) }, stringResource(R.string.url), keyboard = KeyboardType.Uri)
             }
 
+            SectionHeader(stringResource(R.string.one_time_password))
+            val otp = draft.otp
+            if (otp == null) {
+                GroupedRow(0, 1, onClick = { otpSetup = true }) {
+                    Icon(painterResource(R.drawable.ms_add_circle), contentDescription = null, tint = c.green, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.otp_set_up), fontSize = 17.sp, color = c.accent)
+                }
+            } else {
+                GroupedRow(0, 2, onClick = { otpSetup = true }) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            listOf(otp.issuer, otp.account).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { stringResource(R.string.one_time_password) },
+                            fontSize = 17.sp,
+                            color = c.text,
+                        )
+                        Text(otpSummary(otp), fontSize = 13.sp, color = c.secondaryText)
+                    }
+                    Chevron()
+                }
+                GroupedRow(1, 2, onClick = { update(draft.copy(otp = null)) }) {
+                    Icon(painterResource(R.drawable.ms_do_not_disturb_on), contentDescription = null, tint = c.red, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.otp_remove), fontSize = 17.sp, color = c.red)
+                }
+            }
+
             SectionHeader(stringResource(R.string.custom_fields))
             val fields = draft.fields
             val rows = fields.size + 1
@@ -249,11 +278,16 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 }
             }
 
-            if (entry != null) SectionFooter(stringResource(R.string.edit_not_yet))
             Spacer(Modifier.height(40.dp))
         }
     }
 
+    if (otpSetup) {
+        OtpSetupDialog(draft.otp, issuer = draft.title, account = draft.userName, onDismiss = { otpSetup = false }) {
+            update(draft.copy(otp = it))
+            otpSetup = false
+        }
+    }
     if (iconPicker) {
         IconPickerDialog(db, draft.iconID, draft.customIconUUID, onDismiss = { iconPicker = false }) { id, custom ->
             update(draft.copy(iconID = id, customIconUUID = custom))
@@ -300,3 +334,10 @@ private fun pickDateTime(context: Context, start: Instant, onPick: (Instant) -> 
     }, now.year, now.monthValue - 1, now.dayOfMonth).show()
 }
 
+/** "TOTP · 6 digits · 30 s", for the edit screen. */
+@Composable
+private fun otpSummary(otp: OTPConfig): String = when (val k = otp.kind) {
+    OTPConfig.Kind.Steam -> "Steam"
+    is OTPConfig.Kind.Hotp -> stringResource(R.string.otp_summary_hotp, otp.digits, k.counter)
+    OTPConfig.Kind.Totp -> stringResource(R.string.otp_summary_totp, otp.digits, otp.period)
+}

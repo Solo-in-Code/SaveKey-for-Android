@@ -74,6 +74,27 @@ class EntryDraftTest {
     }
 
     @Test
+    fun otp() {
+        val db = db()
+        val e = db.createEntry(db.root)
+        // Written by KeePass 2.47+: kept as is while the OTP isn't changed.
+        e.setValue("JBSWY3DPEHPK3PXP", "TimeOtp-Secret-Base32")
+        val draft = EntryDraft.of(e)
+        assertEquals(OTPConfig.from(e), draft.otp)
+        draft.copy(title = "Changed").saveEdit(e, db)
+        assertEquals(listOf("TimeOtp-Secret-Base32"), e.customFields.map { it.key })
+        // A new OTP replaces the old form with an otp field.
+        val code = OTPConfig("12345678901234567890".toByteArray(), issuer = "X")
+        EntryDraft.of(e).copy(otp = code).saveEdit(e, db)
+        assertEquals(listOf("otp"), e.customFields.map { it.key })
+        assertEquals(code, OTPConfig.from(e))
+        // Removing it.
+        EntryDraft.of(e).copy(otp = null).saveEdit(e, db)
+        assertTrue(e.customFields.isEmpty())
+        assertFalse(EntryDraft.of(e).sameAs(EntryDraft.of(e).copy(otp = code)))
+    }
+
+    @Test
     fun problems() {
         val base = EntryDraft()
         assertEquals(EntryDraft.Problem.FieldWithoutName, base.withField().problem())

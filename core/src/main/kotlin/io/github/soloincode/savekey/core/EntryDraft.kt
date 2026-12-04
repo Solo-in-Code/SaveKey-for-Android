@@ -10,7 +10,8 @@ import java.util.UUID
  * The editable copy of an entry, as in the iPhone app's EntryDraft. The edit screen changes the
  * draft; [applyTo] writes it into the entry when the user saves.
  *
- * Not edited here yet, and kept as they are: attachments and one-time-password fields.
+ * One-time-password settings are edited as a whole ([otp]); if they don't change, the entry's
+ * OTP fields are kept exactly as they were (whatever app wrote them).
  */
 data class EntryDraft(
     val title: String = "",
@@ -26,6 +27,7 @@ data class EntryDraft(
     val expires: Boolean = false,
     /** Used when [expires]; a new expiry starts six months ahead, as on iPhone. */
     val expiry: Instant = defaultExpiry(),
+    val otp: OTPConfig? = null,
 ) {
     /** A custom field; [id] keeps rows apart on screen while names are being typed. */
     data class Field(val id: Long, val key: String, val value: String, val isProtected: Boolean)
@@ -69,11 +71,12 @@ data class EntryDraft(
         entry.customIconUUID = customIconUUID
         entry.times.expires = expires
         if (expires) entry.times.expiry = expiry.truncatedTo(ChronoUnit.SECONDS)
-        // Replace the custom fields, keeping one-time-password fields (not edited here yet).
-        val otp = entry.fields.filter { isOtpField(it.key) }
+        // Replace the custom fields; the OTP fields stay as they are unless the OTP settings changed.
+        val otpUnchanged = OTPConfig.from(entry) == otp
+        val otpFields = entry.fields.filter { isOtpField(it.key) }
         entry.fields.removeAll { it.key !in KPEntry.STANDARD_KEYS }
         entry.fields += fields.map { EntryField(it.key.trim(), it.value, it.isProtected) }
-        entry.fields += otp
+        if (otpUnchanged) entry.fields += otpFields else otp?.applyTo(entry)
     }
 
     /** Saves an edit: the previous version goes to the entry's history, as in KeePass. */
@@ -96,8 +99,7 @@ data class EntryDraft(
         private fun nextId() = ++counter
 
         /** One-time-password fields of KeePassXC ("otp") and KeePass 2.5x (TimeOtp-…, HmacOtp-…, TOTP …). */
-        fun isOtpField(key: String): Boolean =
-            key == "otp" || listOf("TimeOtp-", "HmacOtp-", "TOTP Seed", "TOTP Settings").any { key.startsWith(it) }
+        fun isOtpField(key: String): Boolean = OTPConfig.isOtpField(key)
 
         fun of(entry: KPEntry) = EntryDraft(
             title = entry.title,
@@ -111,6 +113,7 @@ data class EntryDraft(
             customIconUUID = entry.customIconUUID,
             expires = entry.times.expires,
             expiry = if (entry.times.expires) entry.times.expiry else defaultExpiry(),
+            otp = OTPConfig.from(entry),
         )
 
         fun defaultExpiry(): Instant = ZonedDateTime.now().plusMonths(6).toInstant().truncatedTo(ChronoUnit.SECONDS)

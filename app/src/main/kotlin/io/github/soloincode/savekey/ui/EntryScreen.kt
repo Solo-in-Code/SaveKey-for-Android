@@ -54,6 +54,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.PasswordStrength
 import io.github.soloincode.savekey.data.Screen
@@ -140,7 +141,20 @@ fun EntryScreen(uuid: UUID) {
 
                 Credentials(entry)
 
-                val custom = entry.customFields
+                OTPConfig.from(entry)?.let { otp ->
+                    SectionHeader(stringResource(R.string.one_time_password))
+                    GroupedRow(0, 1) {
+                        OtpCode(otp, onAdvance = if (writable) ({
+                            // HOTP: the next code; the counter is saved, as on iPhone.
+                            entry.backupToHistory(db.meta.historyMaxItems, db.meta.historyMaxSize)
+                            otp.advanced().applyTo(entry)
+                            entry.times.touch(modified = true)
+                            Session.commit(context)
+                        }) else null)
+                    }
+                }
+
+                val custom = entry.customFields.filter { !OTPConfig.isOtpField(it.key) }
                 if (custom.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.fields))
                     custom.forEachIndexed { i, f ->

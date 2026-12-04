@@ -142,7 +142,6 @@
     <string name="custom_fields_footer">Tap the lock to mark a field as protected (hidden and encrypted in memory).</string>
     <string name="tags">Tags</string>
     <string name="tags_placeholder">e.g. work, finance</string>
-    <string name="edit_not_yet">Attachments and one-time passwords can’t be edited on Android yet; they are kept as they are.</string>
     <string name="field_needs_name">Custom fields need a name.</string>
     <string name="field_name_reserved">“%1$s” is a reserved field name.</string>
     <string name="field_name_twice">There are two fields named “%1$s”.</string>
@@ -208,4 +207,32 @@
     <string name="gen_every_group">Use every selected group</string>
     <string name="gen_also_include">Also include</string>
     <string name="gen_exclude">Exclude</string>
+    <!-- One-time passwords -->
+    <string name="one_time_password">One-time password</string>
+    <string name="one_time_code">One-time code</string>
+    <string name="copy_one_time_code">Copy one-time code</string>
+    <string name="next">Next</string>
+    <string name="otp_set_up">Set up one-time password</string>
+    <string name="otp_remove">Remove one-time password</string>
+    <string name="otp_summary_totp">TOTP · %1$d digits · %2$d s</string>
+    <string name="otp_summary_hotp">HOTP · %1$d digits · counter %2$d</string>
+    <string name="otp_scan">Scan QR code</string>
+    <string name="otp_scan_prompt">Point the camera at the QR code</string>
+    <string name="otp_choose_picture">Choose a picture of a QR code</string>
+    <string name="otp_paste">Paste otpauth:// link</string>
+    <string name="otp_secret">Secret</string>
+    <string name="otp_secret_placeholder">Base32 secret key</string>
+    <string name="otp_secret_invalid">That isn’t a valid Base32 key (letters A–Z and digits 2–7).</string>
+    <string name="otp_label">Label</string>
+    <string name="otp_issuer">Issuer (e.g. GitHub)</string>
+    <string name="otp_account">Account</string>
+    <string name="otp_type">Type</string>
+    <string name="otp_settings">Digits and algorithm</string>
+    <string name="otp_period">Period: %1$d s</string>
+    <string name="otp_counter">Counter: %1$d</string>
+    <string name="otp_preview">Preview</string>
+    <string name="otp_not_a_qr">That is not a valid otpauth:// QR code.</string>
+    <string name="otp_no_qr_in_image">No one-time-password QR code was found in that picture.</string>
+    <string name="otp_clipboard_empty">The clipboard is empty.</string>
+    <string name="otp_clipboard_no_otp">The clipboard does not contain an OTP link or secret.</string>
 </resources>

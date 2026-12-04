@@ -77,6 +77,9 @@ dependencies {
     implementation(libs.androidx.biometric)
     // The fingerprint prompt needs a FragmentActivity; this keeps Fragment as new as Activity.
     implementation(libs.androidx.fragment.ktx)
+    // QR codes for one-time passwords (Apache 2.0, no Google Play services).
+    implementation(libs.zxing.embedded)
+    implementation(libs.zxing.core)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
