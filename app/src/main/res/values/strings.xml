@@ -68,7 +68,6 @@
     <string name="hide_named">Hide %1$s</string>
     <string name="open_in_browser">Open in browser</string>
     <string name="no_browser">No app on this phone can open this link.</string>
-    <string name="attachments_later">Opening attachments comes in a later version.</string>
     <string name="strength_very_weak">Very weak</string>
     <string name="strength_weak">Weak</string>
     <string name="strength_fair">Fair</string>
@@ -235,4 +234,15 @@
     <string name="otp_no_qr_in_image">No one-time-password QR code was found in that picture.</string>
     <string name="otp_clipboard_empty">The clipboard is empty.</string>
     <string name="otp_clipboard_no_otp">The clipboard does not contain an OTP link or secret.</string>
+    <!-- Attachments -->
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="save_to">Save to…</string>
+    <string name="add_attachment">Add attachment</string>
+    <string name="remove_attachment">Remove %1$s</string>
+    <string name="attachment_saved">Saved %1$s</string>
+    <string name="attachment_not_saved">Couldn’t save %1$s</string>
+    <string name="attachment_unreadable">A file couldn’t be read.</string>
+    <string name="attachment_name_twice">There are two attachments named “%1$s”.</string>
+    <string name="no_app_opens">No app on this phone opens %1$s. Use Share or Save to… instead.</string>
 </resources>

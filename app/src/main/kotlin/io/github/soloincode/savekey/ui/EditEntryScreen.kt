@@ -5,7 +5,10 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
 import android.text.format.DateFormat
+import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +49,15 @@ import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.EntryDraft
 import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.PasswordStrength
+import io.github.soloincode.savekey.data.Files
 import io.github.soloincode.savekey.data.Session
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Edits an entry, or makes a new one in [groupUuid] when [uuid] is null. Layout as on iPhone. */
 @Composable
@@ -75,6 +83,24 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
     var generator by remember { mutableStateOf(false) }
     var iconPicker by remember { mutableStateOf(false) }
     var otpSetup by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            var d = draft
+            for (uri in uris) {
+                val file = withContext(Dispatchers.IO) {
+                    runCatching { Files.displayName(context, uri) to Files.readBytes(context, uri) }.getOrNull()
+                }
+                if (file == null) {
+                    problem = context.getString(R.string.attachment_unreadable)
+                } else {
+                    d = d.withAttachment(file.first, file.second)
+                }
+            }
+            update(d)
+        }
+    }
     var confirmDiscard by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val changed = !draft.sameAs(original)
@@ -97,6 +123,10 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
             }
             is EntryDraft.Problem.DuplicateName -> {
                 problem = context.getString(R.string.field_name_twice, p.name)
+                return
+            }
+            is EntryDraft.Problem.DuplicateAttachment -> {
+                problem = context.getString(R.string.attachment_name_twice, p.name)
                 return
             }
         }
@@ -249,6 +279,27 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 Text(stringResource(R.string.add_field), fontSize = 17.sp, color = c.accent)
             }
             SectionFooter(stringResource(R.string.custom_fields_footer))
+
+            SectionHeader(stringResource(R.string.attachments))
+            val files = draft.attachments
+            files.forEachIndexed { i, a ->
+                GroupedRow(i, files.size + 1, dividerStart = 52.dp) {
+                    Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(a.name, fontSize = 17.sp, color = c.text, maxLines = 1)
+                        Text(Formatter.formatShortFileSize(context, a.data.size.toLong()), fontSize = 12.sp, color = c.secondaryText)
+                    }
+                    IconButton(onClick = { update(draft.copy(attachments = files.filter { it !== a })) }, modifier = Modifier.size(36.dp)) {
+                        Icon(painterResource(R.drawable.ms_do_not_disturb_on), contentDescription = stringResource(R.string.remove_attachment, a.name), tint = c.red)
+                    }
+                }
+            }
+            GroupedRow(files.size, files.size + 1, onClick = { addFiles.launch(arrayOf("*/*")) }) {
+                Icon(painterResource(R.drawable.ms_attach_file), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.add_attachment), fontSize = 17.sp, color = c.accent)
+            }
 
             SectionHeader(stringResource(R.string.notes))
             GroupedRow(0, 1) {

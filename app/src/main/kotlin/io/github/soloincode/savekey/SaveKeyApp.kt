@@ -4,6 +4,7 @@ package io.github.soloincode.savekey
 import android.app.Application
 import io.github.soloincode.savekey.data.ClipboardLog
 import io.github.soloincode.savekey.data.DatabaseStore
+import io.github.soloincode.savekey.data.TemporaryFiles
 
 /**
  * Start-up shared by everything that can start SaveKey: the app itself, AutoFill and the
@@ -15,5 +16,7 @@ class SaveKeyApp : Application() {
         DatabaseStore.init(this)
         ClipboardLog.load(this)
         NativeArgon2.install()
+        // Attachment copies left from a previous run (the app may have been stopped while unlocked).
+        TemporaryFiles.clear(this)
     }
 }

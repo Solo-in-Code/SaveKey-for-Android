@@ -123,6 +123,7 @@ object Session {
         unlockId++
         drafts.clear()
         DatabaseSaver.reset(null)
+        TemporaryFiles.clear(context)
         backStack.clear()
         backStack.add(Screen.Databases)
         SecureClipboard.clearPending(context)

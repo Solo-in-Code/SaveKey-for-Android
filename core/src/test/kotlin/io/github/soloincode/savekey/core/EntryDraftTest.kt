@@ -95,6 +95,28 @@ class EntryDraftTest {
     }
 
     @Test
+    fun attachments() {
+        val db = db()
+        val e = db.createEntry(db.root)
+        e.attachments.add(Attachment("a.txt", "one".toByteArray()))
+        val draft = EntryDraft.of(e)
+        val added = draft.withAttachment("a.txt", "two".toByteArray()).withAttachment("a.txt", "three".toByteArray()).withAttachment("notes", "x".toByteArray())
+        assertEquals(listOf("a.txt", "a 2.txt", "a 3.txt", "notes"), added.attachments.map { it.name })
+        assertFalse(draft.sameAs(added))
+        val removed = added.copy(attachments = added.attachments.drop(1))
+        removed.saveEdit(e, db)
+        assertEquals(listOf("a 2.txt", "a 3.txt", "notes"), e.attachments.map { it.name })
+        assertEquals("a.txt", e.history.last().attachments.single().name)
+        assertEquals(
+            EntryDraft.Problem.DuplicateAttachment("x"),
+            draft.copy(attachments = listOf(Attachment("x", ByteArray(0)), Attachment("x", ByteArray(1)))).problem(),
+        )
+        val key = CompositeKey.of("pw", null)
+        val again = Kdbx.open(Kdbx.save(db, key), key).entry(e.uuid)!!
+        assertEquals("three", String(again.attachments.first { it.name == "a 3.txt" }.data))
+    }
+
+    @Test
     fun problems() {
         val base = EntryDraft()
         assertEquals(EntryDraft.Problem.FieldWithoutName, base.withField().problem())
