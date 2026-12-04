@@ -68,7 +68,6 @@
     <string name="hide_named">Hide %1$s</string>
     <string name="open_in_browser">Open in browser</string>
     <string name="no_browser">No app on this phone can open this link.</string>
-    <string name="attachments_later">Opening attachments comes in a later version.</string>
     <string name="strength_very_weak">Very weak</string>
     <string name="strength_weak">Weak</string>
     <string name="strength_fair">Fair</string>
@@ -104,7 +103,7 @@
     <string name="autofill">AutoFill</string>
     <string name="autofill_on">On</string>
     <string name="autofill_turn_on">Turn on</string>
-    <string name="autofill_footer">SaveKey fills in your logins in other apps and on websites, without the clipboard. Chrome: also turn on Settings → Autofill services → “Autofill using another service”.</string>
+    <string name="autofill_footer">SaveKey fills in your logins in other apps and on websites, without the clipboard, and offers to save new ones. Chrome: also turn on Settings → Autofill services → “Autofill using another service”.</string>
     <string name="autofill_not_available">This phone doesn’t offer AutoFill services.</string>
     <string name="autofill_unlock_to_fill">Unlock to fill</string>
     <string name="autofill_choose_login">Choose a login</string>
@@ -113,6 +112,19 @@
     <string name="autofill_suggested_for">Suggested for %1$s</string>
     <string name="autofill_no_match">No logins match %1$s. Search, or pick one below.</string>
     <string name="autofill_all_logins">All logins</string>
+    <string name="autofill_link">Link</string>
+    <string name="autofill_link_title">Link “%1$s” to %2$s?</string>
+    <string name="autofill_link_text">Next time, this login is offered in %1$s right away.</string>
+    <string name="save_login">Save login</string>
+    <string name="save_login_update">Update password</string>
+    <string name="save_login_new">New entry</string>
+    <string name="save_login_update_footer">The new password replaces the one in “%1$s”; the old one stays in its history.</string>
+    <string name="save_login_footer">Saved in %1$s.</string>
+    <string name="save_login_read_only">SaveKey can only read this database, so it can’t save logins to it.</string>
+    <string name="login_saved">Login saved</string>
+    <string name="group">Group</string>
+    <string name="website">Website</string>
+    <string name="app">App</string>
     <string name="autofill_no_databases_title">No databases</string>
     <string name="autofill_no_databases_text">Open SaveKey and add a database first. It will then be available here.</string>
     <!-- Editing and saving -->
@@ -142,7 +154,6 @@
     <string name="custom_fields_footer">Tap the lock to mark a field as protected (hidden and encrypted in memory).</string>
     <string name="tags">Tags</string>
     <string name="tags_placeholder">e.g. work, finance</string>
-    <string name="edit_not_yet">Attachments and one-time passwords can’t be edited on Android yet; they are kept as they are.</string>
     <string name="field_needs_name">Custom fields need a name.</string>
     <string name="field_name_reserved">“%1$s” is a reserved field name.</string>
     <string name="field_name_twice">There are two fields named “%1$s”.</string>
@@ -208,4 +219,43 @@
     <string name="gen_every_group">Use every selected group</string>
     <string name="gen_also_include">Also include</string>
     <string name="gen_exclude">Exclude</string>
+    <!-- One-time passwords -->
+    <string name="one_time_password">One-time password</string>
+    <string name="one_time_code">One-time code</string>
+    <string name="copy_one_time_code">Copy one-time code</string>
+    <string name="next">Next</string>
+    <string name="otp_set_up">Set up one-time password</string>
+    <string name="otp_remove">Remove one-time password</string>
+    <string name="otp_summary_totp">TOTP · %1$d digits · %2$d s</string>
+    <string name="otp_summary_hotp">HOTP · %1$d digits · counter %2$d</string>
+    <string name="otp_scan">Scan QR code</string>
+    <string name="otp_scan_prompt">Point the camera at the QR code</string>
+    <string name="otp_choose_picture">Choose a picture of a QR code</string>
+    <string name="otp_paste">Paste otpauth:// link</string>
+    <string name="otp_secret">Secret</string>
+    <string name="otp_secret_placeholder">Base32 secret key</string>
+    <string name="otp_secret_invalid">That isn’t a valid Base32 key (letters A–Z and digits 2–7).</string>
+    <string name="otp_label">Label</string>
+    <string name="otp_issuer">Issuer (e.g. GitHub)</string>
+    <string name="otp_account">Account</string>
+    <string name="otp_type">Type</string>
+    <string name="otp_settings">Digits and algorithm</string>
+    <string name="otp_period">Period: %1$d s</string>
+    <string name="otp_counter">Counter: %1$d</string>
+    <string name="otp_preview">Preview</string>
+    <string name="otp_not_a_qr">That is not a valid otpauth:// QR code.</string>
+    <string name="otp_no_qr_in_image">No one-time-password QR code was found in that picture.</string>
+    <string name="otp_clipboard_empty">The clipboard is empty.</string>
+    <string name="otp_clipboard_no_otp">The clipboard does not contain an OTP link or secret.</string>
+    <!-- Attachments -->
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="save_to">Save to…</string>
+    <string name="add_attachment">Add attachment</string>
+    <string name="remove_attachment">Remove %1$s</string>
+    <string name="attachment_saved">Saved %1$s</string>
+    <string name="attachment_not_saved">Couldn’t save %1$s</string>
+    <string name="attachment_unreadable">A file couldn’t be read.</string>
+    <string name="attachment_name_twice">There are two attachments named “%1$s”.</string>
+    <string name="no_app_opens">No app on this phone opens %1$s. Use Share or Save to… instead.</string>
 </resources>

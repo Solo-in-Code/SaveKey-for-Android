@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +53,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.PasswordStrength
 import io.github.soloincode.savekey.data.Screen
@@ -140,7 +140,20 @@ fun EntryScreen(uuid: UUID) {
 
                 Credentials(entry)
 
-                val custom = entry.customFields
+                OTPConfig.from(entry)?.let { otp ->
+                    SectionHeader(stringResource(R.string.one_time_password))
+                    GroupedRow(0, 1) {
+                        OtpCode(otp, onAdvance = if (writable) ({
+                            // HOTP: the next code; the counter is saved, as on iPhone.
+                            entry.backupToHistory(db.meta.historyMaxItems, db.meta.historyMaxSize)
+                            otp.advanced().applyTo(entry)
+                            entry.times.touch(modified = true)
+                            Session.commit(context)
+                        }) else null)
+                    }
+                }
+
+                val custom = entry.customFields.filter { !OTPConfig.isOtpField(it.key) }
                 if (custom.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.fields))
                     custom.forEachIndexed { i, f ->
@@ -162,18 +175,8 @@ fun EntryScreen(uuid: UUID) {
                 }
 
                 if (entry.attachments.isNotEmpty()) {
-                    val later = stringResource(R.string.attachments_later)
                     SectionHeader(stringResource(R.string.attachments))
-                    entry.attachments.forEachIndexed { i, a ->
-                        GroupedRow(i, entry.attachments.size, onClick = { Toasts.show(later) }, dividerStart = 52.dp) {
-                            Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(a.name, fontSize = 17.sp, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(Formatter.formatShortFileSize(context, a.data.size.toLong()), fontSize = 12.sp, color = c.secondaryText)
-                            }
-                        }
-                    }
+                    AttachmentList(entry.attachments)
                 }
 
                 SectionHeader(stringResource(R.string.details))

@@ -44,8 +44,10 @@ import androidx.fragment.app.FragmentActivity
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.KPEntry
+import io.github.soloincode.savekey.core.UrlMatcher
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Session
+import io.github.soloincode.savekey.ui.ConfirmDialog
 import io.github.soloincode.savekey.ui.EntryRow
 import io.github.soloincode.savekey.ui.GlassButton
 import io.github.soloincode.savekey.ui.InlineTitleBar
@@ -114,17 +116,59 @@ private fun AutofillRoot(form: LoginForm, label: String, onPick: (KPEntry) -> Un
     val context = LocalContext.current
     BackHandler { onCancel() }
     val close: @Composable () -> Unit = { GlassButton(R.drawable.ms_close, stringResource(R.string.cancel), onCancel) }
+    var linking by remember { mutableStateOf<KPEntry?>(null) }
+
+    /** For an app, a login it isn't linked to yet: offer to link it first (if the file can be changed). */
+    fun pick(entry: KPEntry) {
+        if (form.webDomain == null && Session.isWritable && !UrlMatcher.matchesApp(entry, form.packageName)) {
+            linking = entry
+        } else {
+            onPick(entry)
+        }
+    }
+
     val db = Session.database
     if (db != null) {
-        LoginList(db, form, label, close, onPick)
-        return
+        LoginList(db, form, label, close, ::pick)
+    } else {
+        AutofillUnlock(close) { unlocked ->
+            // Exactly one login for this app or website: fill it straight away.
+            Matching.matches(unlocked, form).singleOrNull()?.let(onPick)
+        }
     }
+
+    linking?.let { entry ->
+        ConfirmDialog(
+            stringResource(R.string.autofill_link_title, entry.title.ifEmpty { stringResource(R.string.no_title) }, label),
+            stringResource(R.string.autofill_link_text, label),
+            stringResource(R.string.autofill_link),
+            confirmColor = SK.colors.accent,
+            dismissLabel = stringResource(R.string.not_now),
+            onDismiss = {
+                linking = null
+                onPick(entry)
+            },
+        ) {
+            linking = null
+            Matching.link(entry, form.packageName)
+            Session.commit(context)
+            onPick(entry)
+        }
+    }
+}
+
+/**
+ * Chooses a database (the one used last, as on iPhone; the top-right button switches) and unlocks
+ * it; [onUnlocked] runs after [Session.unlocked]. Shared by filling and saving logins.
+ */
+@Composable
+internal fun AutofillUnlock(close: @Composable () -> Unit, onUnlocked: (Database) -> Unit) {
+    val context = LocalContext.current
     val refs = DatabaseStore.databases
     if (refs.isEmpty()) {
         NoDatabases(close)
         return
     }
-    // The database used last, as on iPhone; the button at the top right switches.
     var selected by rememberSaveable { mutableStateOf(refs.maxBy { it.lastOpened ?: 0L }.uri.toString()) }
     if (DatabaseStore.find(selected) == null) selected = refs.first().uri.toString()
     // A new form for each database, so a key file from one is not used for another.
@@ -133,8 +177,7 @@ private fun AutofillRoot(form: LoginForm, label: String, onPick: (KPEntry) -> Un
             selected,
             onUnlocked = { ref, unlocked ->
                 Session.unlocked(context, ref, unlocked)
-                // Exactly one login for this app or website: fill it straight away.
-                Matching.matches(unlocked.database, form).singleOrNull()?.let(onPick)
+                onUnlocked(unlocked.database)
             },
             navigation = close,
             actions = {
@@ -206,7 +249,7 @@ private fun LoginRow(db: Database, entry: KPEntry, index: Int, count: Int, onPic
 }
 
 @Composable
-private fun NoDatabases(close: @Composable () -> Unit) {
+internal fun NoDatabases(close: @Composable () -> Unit) {
     val c = SK.colors
     Scaffold(containerColor = c.background, topBar = { InlineTitleBar(stringResource(R.string.app_name), navigation = close) }) { padding ->
         Column(
