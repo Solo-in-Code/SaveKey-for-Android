@@ -66,7 +66,8 @@ fun GroupScreen(uuid: UUID) {
     val isRoot = group === db.root
     val bin = db.recycleBin
     val isBin = group === bin
-    // Session.changes: computed again after every edit.
+    // Session.changes: computed again after every edit, and part of each row's key so rows are
+    // drawn again too (a group or entry is the same object after an edit or a merge).
     val changes = Session.changes
     // Groups by name with the Recycle Bin last, then entries by title, as on iPhone.
     val groups = remember(group, changes) {
@@ -144,7 +145,7 @@ fun GroupScreen(uuid: UUID) {
                             else stringResource(R.string.n_results, results.size),
                         )
                     }
-                    itemsIndexed(results, key = { _, e -> "r" + e.uuid }) { i, e ->
+                    itemsIndexed(results, key = { _, e -> "r${e.uuid}/$changes" }) { i, e ->
                         // Second line: username and where the entry is.
                         val where = listOf(e.userName, e.path).filter { it.isNotEmpty() }.joinToString(" · ")
                         EntryRow(e, db.meta.customIcon(e.customIconUUID), i, results.size, subtitle = where) {
@@ -168,7 +169,7 @@ fun GroupScreen(uuid: UUID) {
                 }
                 if (groups.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.groups)) }
-                    itemsIndexed(groups, key = { _, g -> "g" + g.uuid }) { i, g ->
+                    itemsIndexed(groups, key = { _, g -> "g${g.uuid}/$changes" }) { i, g ->
                         var menu by remember { mutableStateOf(false) }
                         Box {
                             GroupRow(
@@ -216,7 +217,7 @@ fun GroupScreen(uuid: UUID) {
                 }
                 if (entries.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.entries)) }
-                    itemsIndexed(entries, key = { _, e -> "e" + e.uuid }) { i, e ->
+                    itemsIndexed(entries, key = { _, e -> "e${e.uuid}/$changes" }) { i, e ->
                         EntryRow(e, db.meta.customIcon(e.customIconUUID), i, entries.size) { Session.push(Screen.Entry(e.uuid)) }
                     }
                 }
