@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.autofill
 
+import android.app.PendingIntent
+import android.content.Intent
 import android.os.Build
 import android.os.CancellationSignal
 import android.service.autofill.AutofillService
 import android.service.autofill.FillCallback
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
+import android.service.autofill.SaveInfo
 import android.service.autofill.SaveCallback
 import android.service.autofill.SaveRequest
 import android.widget.inline.InlinePresentationSpec
@@ -21,7 +24,8 @@ import io.github.soloincode.savekey.data.Session
  * - Unlocked (within a minute of using SaveKey): the matching logins, which fill at once,
  *   followed by "SaveKey · Choose a login" for any other.
  *
- * Nothing is saved yet: SaveKey is read-only, so it never offers to save new logins.
+ * - Password forms also get save information: after the user signs in or up by typing, Android
+ *   asks "Save to SaveKey?", and [onSaveRequest] opens [SaveLoginActivity].
  */
 class SaveKeyAutofillService : AutofillService() {
 
@@ -52,15 +56,47 @@ class SaveKeyAutofillService : AutofillService() {
         }
         val subtitle = getString(if (db == null) R.string.autofill_unlock_to_fill else R.string.autofill_choose_login)
         response.addDataset(Suggestions.open(this, form, subtitle, spec(index)))
+        if (form.passwordIds.isNotEmpty()) {
+            val type = SaveInfo.SAVE_DATA_TYPE_PASSWORD or (if (form.usernameIds.isNotEmpty()) SaveInfo.SAVE_DATA_TYPE_USERNAME else 0)
+            val save = SaveInfo.Builder(type, form.passwordIds.toTypedArray())
+                // Some apps move on without closing the screen: ask when the fields disappear too.
+                .setFlags(SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE)
+            if (form.usernameIds.isNotEmpty()) save.setOptionalIds(form.usernameIds.toTypedArray())
+            response.setSaveInfo(save.build())
+        }
         callback.onSuccess(response.build())
     }
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
-        // Never asked for: SaveKey doesn't add save information to its responses.
-        callback.onSuccess()
+        // The username may have been on an earlier screen of the same sign-in: look at every one.
+        val forms = request.fillContexts.mapNotNull { LoginForm.parse(it.structure) }
+        val last = forms.lastOrNull()
+        val password = forms.lastOrNull { it.password.isNotEmpty() }?.password.orEmpty()
+        if (last == null || password.isEmpty() || last.packageName == packageName) {
+            callback.onSuccess()
+            return
+        }
+        PendingLogin.set(
+            PendingLogin.Login(
+                packageName = last.packageName,
+                webDomain = last.webDomain,
+                username = forms.lastOrNull { it.username.isNotEmpty() }?.username.orEmpty(),
+                password = password,
+            ),
+        )
+        val intent = Intent(this, SaveLoginActivity::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT
+            callback.onSuccess(PendingIntent.getActivity(this, ++requestCode, intent, flags).intentSender)
+        } else {
+            // Android 8: the service starts the screen itself.
+            callback.onSuccess()
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     private companion object {
         const val MAX_LOGINS = 5
+        var requestCode = 0
     }
 }

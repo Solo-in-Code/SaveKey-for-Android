@@ -16,6 +16,9 @@ class LoginForm(
     val webDomain: String?,
     val usernameIds: List<AutofillId>,
     val passwordIds: List<AutofillId>,
+    /** What was typed in the fields (when saving a login); empty when asked to fill. */
+    val username: String = "",
+    val password: String = "",
 ) {
     val allIds: List<AutofillId> get() = usernameIds + passwordIds
 
@@ -39,12 +42,14 @@ class LoginForm(
                 webDomain = scan.webDomain,
                 usernameIds = usernames.map { it.id }.distinct(),
                 passwordIds = passwords.map { it.id }.distinct(),
+                username = usernames.firstNotNullOfOrNull { it.value?.takeIf(String::isNotEmpty) }.orEmpty(),
+                password = passwords.firstNotNullOfOrNull { it.value?.takeIf(String::isNotEmpty) }.orEmpty(),
             )
         }
 
         private enum class Kind { USERNAME, PASSWORD, TEXT }
 
-        private class Field(val id: AutofillId, val kind: Kind)
+        private class Field(val id: AutofillId, val kind: Kind, val value: String?)
 
         private class Scan {
             val fields = mutableListOf<Field>()
@@ -54,7 +59,8 @@ class LoginForm(
                 node.webDomain?.takeIf { it.isNotBlank() && webDomain == null }?.let { webDomain = it.lowercase() }
                 val id = node.autofillId
                 if (id != null && node.autofillType == View.AUTOFILL_TYPE_TEXT && node.visibility == View.VISIBLE) {
-                    classify(node)?.let { fields.add(Field(id, it)) }
+                    val value = node.autofillValue?.takeIf { it.isText }?.textValue?.toString()
+                    classify(node)?.let { fields.add(Field(id, it, value)) }
                 }
                 for (i in 0 until node.childCount) visit(node.getChildAt(i))
             }

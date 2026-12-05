@@ -5,7 +5,10 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
 import android.text.format.DateFormat
+import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,12 +47,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.EntryDraft
+import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.PasswordStrength
+import io.github.soloincode.savekey.data.Files
 import io.github.soloincode.savekey.data.Session
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Edits an entry, or makes a new one in [groupUuid] when [uuid] is null. Layout as on iPhone. */
 @Composable
@@ -73,8 +82,27 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
     var revealed by remember { mutableStateOf(setOf<Long>()) }
     var generator by remember { mutableStateOf(false) }
     var iconPicker by remember { mutableStateOf(false) }
+    var otpSetup by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val addFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            var d = draft
+            for (uri in uris) {
+                val file = withContext(Dispatchers.IO) {
+                    runCatching { Files.displayName(context, uri) to Files.readBytes(context, uri) }.getOrNull()
+                }
+                if (file == null) {
+                    problem = context.getString(R.string.attachment_unreadable)
+                } else {
+                    d = d.withAttachment(file.first, file.second)
+                }
+            }
+            update(d)
+        }
+    }
     val changed = !draft.sameAs(original)
 
     fun close() {
@@ -95,6 +123,10 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
             }
             is EntryDraft.Problem.DuplicateName -> {
                 problem = context.getString(R.string.field_name_twice, p.name)
+                return
+            }
+            is EntryDraft.Problem.DuplicateAttachment -> {
+                problem = context.getString(R.string.attachment_name_twice, p.name)
                 return
             }
         }
@@ -167,6 +199,33 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 FormField(draft.url, { update(draft.copy(url = it)) }, stringResource(R.string.url), keyboard = KeyboardType.Uri)
             }
 
+            SectionHeader(stringResource(R.string.one_time_password))
+            val otp = draft.otp
+            if (otp == null) {
+                GroupedRow(0, 1, onClick = { otpSetup = true }) {
+                    Icon(painterResource(R.drawable.ms_add_circle), contentDescription = null, tint = c.green, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.otp_set_up), fontSize = 17.sp, color = c.accent)
+                }
+            } else {
+                GroupedRow(0, 2, onClick = { otpSetup = true }) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            listOf(otp.issuer, otp.account).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { stringResource(R.string.one_time_password) },
+                            fontSize = 17.sp,
+                            color = c.text,
+                        )
+                        Text(otpSummary(otp), fontSize = 13.sp, color = c.secondaryText)
+                    }
+                    Chevron()
+                }
+                GroupedRow(1, 2, onClick = { update(draft.copy(otp = null)) }) {
+                    Icon(painterResource(R.drawable.ms_do_not_disturb_on), contentDescription = null, tint = c.red, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.otp_remove), fontSize = 17.sp, color = c.red)
+                }
+            }
+
             SectionHeader(stringResource(R.string.custom_fields))
             val fields = draft.fields
             val rows = fields.size + 1
@@ -221,6 +280,27 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
             }
             SectionFooter(stringResource(R.string.custom_fields_footer))
 
+            SectionHeader(stringResource(R.string.attachments))
+            val files = draft.attachments
+            files.forEachIndexed { i, a ->
+                GroupedRow(i, files.size + 1, dividerStart = 52.dp) {
+                    Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(a.name, fontSize = 17.sp, color = c.text, maxLines = 1)
+                        Text(Formatter.formatShortFileSize(context, a.data.size.toLong()), fontSize = 12.sp, color = c.secondaryText)
+                    }
+                    IconButton(onClick = { update(draft.copy(attachments = files.filter { it !== a })) }, modifier = Modifier.size(36.dp)) {
+                        Icon(painterResource(R.drawable.ms_do_not_disturb_on), contentDescription = stringResource(R.string.remove_attachment, a.name), tint = c.red)
+                    }
+                }
+            }
+            GroupedRow(files.size, files.size + 1, onClick = { addFiles.launch(arrayOf("*/*")) }) {
+                Icon(painterResource(R.drawable.ms_attach_file), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.add_attachment), fontSize = 17.sp, color = c.accent)
+            }
+
             SectionHeader(stringResource(R.string.notes))
             GroupedRow(0, 1) {
                 FormField(
@@ -249,11 +329,16 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 }
             }
 
-            if (entry != null) SectionFooter(stringResource(R.string.edit_not_yet))
             Spacer(Modifier.height(40.dp))
         }
     }
 
+    if (otpSetup) {
+        OtpSetupDialog(draft.otp, issuer = draft.title, account = draft.userName, onDismiss = { otpSetup = false }) {
+            update(draft.copy(otp = it))
+            otpSetup = false
+        }
+    }
     if (iconPicker) {
         IconPickerDialog(db, draft.iconID, draft.customIconUUID, onDismiss = { iconPicker = false }) { id, custom ->
             update(draft.copy(iconID = id, customIconUUID = custom))
@@ -300,3 +385,10 @@ private fun pickDateTime(context: Context, start: Instant, onPick: (Instant) -> 
     }, now.year, now.monthValue - 1, now.dayOfMonth).show()
 }
 
+/** "TOTP · 6 digits · 30 s", for the edit screen. */
+@Composable
+private fun otpSummary(otp: OTPConfig): String = when (val k = otp.kind) {
+    OTPConfig.Kind.Steam -> "Steam"
+    is OTPConfig.Kind.Hotp -> stringResource(R.string.otp_summary_hotp, otp.digits, k.counter)
+    OTPConfig.Kind.Totp -> stringResource(R.string.otp_summary_totp, otp.digits, otp.period)
+}

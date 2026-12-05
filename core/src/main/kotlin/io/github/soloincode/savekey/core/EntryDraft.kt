@@ -10,7 +10,8 @@ import java.util.UUID
  * The editable copy of an entry, as in the iPhone app's EntryDraft. The edit screen changes the
  * draft; [applyTo] writes it into the entry when the user saves.
  *
- * Not edited here yet, and kept as they are: attachments and one-time-password fields.
+ * One-time-password settings are edited as a whole ([otp]); if they don't change, the entry's
+ * OTP fields are kept exactly as they were (whatever app wrote them).
  */
 data class EntryDraft(
     val title: String = "",
@@ -26,6 +27,8 @@ data class EntryDraft(
     val expires: Boolean = false,
     /** Used when [expires]; a new expiry starts six months ahead, as on iPhone. */
     val expiry: Instant = defaultExpiry(),
+    val otp: OTPConfig? = null,
+    val attachments: List<Attachment> = emptyList(),
 ) {
     /** A custom field; [id] keeps rows apart on screen while names are being typed. */
     data class Field(val id: Long, val key: String, val value: String, val isProtected: Boolean)
@@ -34,6 +37,7 @@ data class EntryDraft(
         data object FieldWithoutName : Problem
         data class ReservedName(val name: String) : Problem
         data class DuplicateName(val name: String) : Problem
+        data class DuplicateAttachment(val name: String) : Problem
     }
 
     val parsedTags: List<String>
@@ -48,7 +52,21 @@ data class EntryDraft(
             if (key in KPEntry.STANDARD_KEYS || isOtpField(key)) return Problem.ReservedName(key)
             if (!seen.add(key)) return Problem.DuplicateName(key)
         }
+        val names = HashSet<String>()
+        for (a in attachments) if (!names.add(a.name)) return Problem.DuplicateAttachment(a.name)
         return null
+    }
+
+    /** Adds a file, renaming it "name 2.ext", "name 3.ext"… if the name is taken (as on iPhone). */
+    fun withAttachment(name: String, data: ByteArray): EntryDraft {
+        var unique = name
+        var n = 2
+        while (attachments.any { it.name == unique }) {
+            val dot = name.lastIndexOf('.').takeIf { it > 0 }
+            unique = if (dot == null) "$name $n" else name.substring(0, dot) + " $n" + name.substring(dot)
+            n++
+        }
+        return copy(attachments = attachments + Attachment(unique, data))
     }
 
     fun withField(): EntryDraft = copy(fields = fields + Field(nextId(), "", "", false))
@@ -65,15 +83,18 @@ data class EntryDraft(
         set(KPEntry.URL, url)
         set(KPEntry.NOTES, notes)
         entry.tags = parsedTags
+        entry.attachments.clear()
+        entry.attachments.addAll(attachments)
         entry.iconID = iconID
         entry.customIconUUID = customIconUUID
         entry.times.expires = expires
         if (expires) entry.times.expiry = expiry.truncatedTo(ChronoUnit.SECONDS)
-        // Replace the custom fields, keeping one-time-password fields (not edited here yet).
-        val otp = entry.fields.filter { isOtpField(it.key) }
+        // Replace the custom fields; the OTP fields stay as they are unless the OTP settings changed.
+        val otpUnchanged = OTPConfig.from(entry) == otp
+        val otpFields = entry.fields.filter { isOtpField(it.key) }
         entry.fields.removeAll { it.key !in KPEntry.STANDARD_KEYS }
         entry.fields += fields.map { EntryField(it.key.trim(), it.value, it.isProtected) }
-        entry.fields += otp
+        if (otpUnchanged) entry.fields += otpFields else otp?.applyTo(entry)
     }
 
     /** Saves an edit: the previous version goes to the entry's history, as in KeePass. */
@@ -96,8 +117,7 @@ data class EntryDraft(
         private fun nextId() = ++counter
 
         /** One-time-password fields of KeePassXC ("otp") and KeePass 2.5x (TimeOtp-…, HmacOtp-…, TOTP …). */
-        fun isOtpField(key: String): Boolean =
-            key == "otp" || listOf("TimeOtp-", "HmacOtp-", "TOTP Seed", "TOTP Settings").any { key.startsWith(it) }
+        fun isOtpField(key: String): Boolean = OTPConfig.isOtpField(key)
 
         fun of(entry: KPEntry) = EntryDraft(
             title = entry.title,
@@ -111,6 +131,8 @@ data class EntryDraft(
             customIconUUID = entry.customIconUUID,
             expires = entry.times.expires,
             expiry = if (entry.times.expires) entry.times.expiry else defaultExpiry(),
+            otp = OTPConfig.from(entry),
+            attachments = entry.attachments.toList(),
         )
 
         fun defaultExpiry(): Instant = ZonedDateTime.now().plusMonths(6).toInstant().truncatedTo(ChronoUnit.SECONDS)
@@ -121,8 +143,10 @@ data class EntryDraft(
 
     /** Same content (field ids don't count, nor the expiry date while it doesn't expire). */
     fun sameAs(other: EntryDraft): Boolean {
-        fun plain(d: EntryDraft) = d.copy(fields = emptyList(), expiry = if (d.expires) d.expiry else Instant.EPOCH)
+        fun plain(d: EntryDraft) = d.copy(fields = emptyList(), attachments = emptyList(), expiry = if (d.expires) d.expiry else Instant.EPOCH)
         return plain(this) == plain(other) &&
-            fields.map { Triple(it.key, it.value, it.isProtected) } == other.fields.map { Triple(it.key, it.value, it.isProtected) }
+            fields.map { Triple(it.key, it.value, it.isProtected) } == other.fields.map { Triple(it.key, it.value, it.isProtected) } &&
+            attachments.size == other.attachments.size &&
+            attachments.zip(other.attachments).all { (a, b) -> a === b || (a.name == b.name && a.data.contentEquals(b.data)) }
     }
 }
