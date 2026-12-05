@@ -19,15 +19,19 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Copies text like the iPhone app: secrets (passwords, protected fields) are hidden from the
- * clipboard preview on Android 13+ and cleared after [TIMEOUT_SECONDS] and when the database
- * locks; usernames and URLs are copied without a timer.
+ * clipboard preview on Android 13+ and cleared after [timeoutSeconds] (the setting; 0 = never) and,
+ * if set, when the database locks; usernames and URLs are copied without a timer.
  *
  * Android 14 pauses apps in the background and Samsung phones delay background jobs, so the
  * timer runs in [ClipboardClearService] (a short foreground service, as other Android password
  * managers do), with a WorkManager job as a backup if the service can't run.
  */
 object SecureClipboard {
-    const val TIMEOUT_SECONDS = 60
+    /** The "Clear clipboard after" setting, in seconds; 0 = never. */
+    val timeoutSeconds: Int get() = AppSettings.clipboardTimeout
+
+    /** Android stops a short foreground service after about 3 minutes; longer timers use WorkManager only. */
+    private const val SERVICE_LIMIT_SECONDS = 170
     private const val LABEL = "SaveKey"
     private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE" // ClipDescription.EXTRA_IS_SENSITIVE
     private const val WORK_NAME = "clear-clipboard"
@@ -42,16 +46,24 @@ object SecureClipboard {
         if (sensitive) clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
         cm.setPrimaryClip(clip)
         val work = WorkManager.getInstance(app)
-        if (sensitive) {
+        val timeout = timeoutSeconds
+        if (sensitive && timeout <= 0) {
+            // "Never": no timer; still cleared on lock if that setting is on.
+            ClipboardLog.add(app, "Secret copied, no timer (setting: never)")
+            clearAt = Long.MAX_VALUE
+            setPending(app, false)
+            work.cancelUniqueWork(WORK_NAME)
+            ClipboardClearService.stop(app)
+        } else if (sensitive) {
             ClipboardLog.add(app, "Secret copied (Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER})")
-            clearAt = SystemClock.elapsedRealtime() + TIMEOUT_SECONDS * 1000L
+            clearAt = SystemClock.elapsedRealtime() + timeout * 1000L
             lastSecretCopy = System.currentTimeMillis()
             setPending(app, true)
-            ClipboardClearService.start(app, TIMEOUT_SECONDS)
+            if (timeout <= SERVICE_LIMIT_SECONDS) ClipboardClearService.start(app, timeout) else ClipboardClearService.stop(app)
             work.enqueueUniqueWork(
                 WORK_NAME,
                 ExistingWorkPolicy.REPLACE,
-                OneTimeWorkRequestBuilder<ClearClipboardWorker>().setInitialDelay(TIMEOUT_SECONDS.toLong(), TimeUnit.SECONDS).build(),
+                OneTimeWorkRequestBuilder<ClearClipboardWorker>().setInitialDelay(timeout.toLong(), TimeUnit.SECONDS).build(),
             )
         } else {
             // A plain copy replaces the secret, so nothing is left to clear.
@@ -62,9 +74,9 @@ object SecureClipboard {
         }
     }
 
-    /** On lock: clears a secret SaveKey copied that is still waiting to be cleared. */
+    /** On lock: clears a secret SaveKey copied that is still waiting to be cleared (if that setting is on). */
     fun clearPending(context: Context) {
-        if (clearAt == null) return
+        if (clearAt == null || !AppSettings.clearClipboardOnLock) return
         clear(context, "database locked")
     }
 
@@ -169,7 +181,7 @@ object SecureClipboard {
     }
 }
 
-/** Runs [SecureClipboard.TIMEOUT_SECONDS] after a secret was copied, even if SaveKey is paused. */
+/** Runs [SecureClipboard.timeoutSeconds] after a secret was copied, even if SaveKey is paused. */
 class ClearClipboardWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         // The countdown service usually got there first; clearing twice would add a second

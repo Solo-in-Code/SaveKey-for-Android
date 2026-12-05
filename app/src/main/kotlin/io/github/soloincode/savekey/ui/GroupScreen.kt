@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.KPGroup
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import java.util.UUID
@@ -70,13 +71,16 @@ fun GroupScreen(uuid: UUID) {
     // drawn again too (a group or entry is the same object after an edit or a merge).
     val changes = Session.changes
     // Groups by name with the Recycle Bin last, then entries by title, as on iPhone.
-    val groups = remember(group, changes) {
-        group.groups.sortedWith(compareBy<KPGroup> { it === bin }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    val showBin = AppSettings.showRecycleBin
+    val entrySort = AppSettings.entrySort
+    val groups = remember(group, changes, showBin) {
+        group.groups.filter { showBin || it !== bin }
+            .sortedWith(compareBy<KPGroup> { it === bin }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
-    val entries = remember(group, changes) { sortedEntries(group.entries) }
+    val entries = remember(group, changes, entrySort) { sortedEntries(group.entries) }
     val title = if (isRoot) db.meta.databaseName.ifEmpty { Session.ref?.displayName ?: group.name } else group.name
     val searching = query.isNotBlank()
-    val results = remember(query, changes) { if (searching) sortedEntries(db.search(query)) else emptyList() }
+    val results = remember(query, changes, entrySort) { if (searching) sortedEntries(db.search(query)) else emptyList() }
     val writable = Session.isWritable
     var addMenu by remember { mutableStateOf(false) }
     var newGroup by remember { mutableStateOf(false) }

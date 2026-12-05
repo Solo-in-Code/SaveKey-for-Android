@@ -6,7 +6,6 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -363,7 +362,7 @@ private fun readQr(context: Context, uri: Uri): String? = try {
 /** ZXing's scanner, with screenshots blocked like the rest of SaveKey (the QR code holds the secret). */
 class SecureCaptureActivity : CaptureActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        window.applyScreenProtection()
         super.onCreate(savedInstanceState)
     }
 }

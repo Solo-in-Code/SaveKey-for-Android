@@ -16,7 +16,7 @@ import android.os.Looper
 import io.github.soloincode.savekey.R
 
 /**
- * Keeps SaveKey running for the [SecureClipboard.TIMEOUT_SECONDS] after a secret is copied, then
+ * Keeps SaveKey running for the [SecureClipboard.timeoutSeconds] after a secret is copied, then
  * clears the clipboard. Android 14 pauses apps in the background (and Samsung phones delay
  * background jobs), so a timer that is not part of a running service may not fire in time.
  * On Android 14+ this is a "short service", the kind Android provides for short tasks like this.
@@ -32,7 +32,7 @@ class ClipboardClearService : Service() {
             finish("Clear now (notification)")
             return START_NOT_STICKY
         }
-        val seconds = intent?.getIntExtra(EXTRA_SECONDS, SecureClipboard.TIMEOUT_SECONDS) ?: SecureClipboard.TIMEOUT_SECONDS
+        val seconds = intent?.getIntExtra(EXTRA_SECONDS, SecureClipboard.timeoutSeconds) ?: SecureClipboard.timeoutSeconds
         try {
             val notification = notification(seconds)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

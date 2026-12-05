@@ -87,6 +87,7 @@ fun DatabasesScreen() {
         containerColor = c.background,
         topBar = {
             LargeTitleBar(stringResource(R.string.databases), scroll, actions = {
+                GlassButton(R.drawable.ms_settings, stringResource(R.string.settings)) { Session.push(Screen.Settings) }
                 GlassButton(R.drawable.ms_add, stringResource(R.string.open_existing_database), onClick = openDatabase)
             })
         },
@@ -107,7 +108,6 @@ fun DatabasesScreen() {
                     )
                 }
                 item { SectionFooter(stringResource(R.string.databases_footer)) }
-                item { AutofillSetting() }
                 if (BuildConfig.DEBUG) item { ClipboardTestLog() }
                 item { Spacer(Modifier.height(32.dp)) }
             }

@@ -2,7 +2,6 @@
 package io.github.soloincode.savekey.autofill
 
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.ui.applyScreenProtection
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.EntryDraft
 import io.github.soloincode.savekey.core.KPEntry
@@ -63,7 +63,7 @@ import io.github.soloincode.savekey.ui.Segmented
 class SaveLoginActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        window.applyScreenProtection()
         enableEdgeToEdge()
         val login = PendingLogin.get()
         if (login == null) {

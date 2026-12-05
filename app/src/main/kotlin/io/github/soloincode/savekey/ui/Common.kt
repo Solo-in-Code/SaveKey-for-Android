@@ -33,13 +33,18 @@ import io.github.soloincode.savekey.core.CustomIcon
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.KPGroup
 import io.github.soloincode.savekey.data.SecureClipboard
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.Toasts
 
 /** Copies a secret and shows "Password copied · clears in 1 min". */
 fun copySecret(context: Context, label: String, text: String) {
     SecureClipboard.copy(context, text, sensitive = true)
     askForNotificationsOnce(context)
-    Toasts.show(context.getString(R.string.copied_clears_in, label, shortDuration(context, SecureClipboard.TIMEOUT_SECONDS)))
+    val timeout = SecureClipboard.timeoutSeconds
+    Toasts.show(
+        if (timeout > 0) context.getString(R.string.copied_clears_in, label, shortDuration(context, timeout))
+        else context.getString(R.string.copied, label),
+    )
     SamsungNotice.afterSecretCopied(context)
 }
 
@@ -63,13 +68,14 @@ private fun askForNotificationsOnce(context: Context) {
     activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
 }
 
-fun shortDuration(context: Context, seconds: Int): String =
-    if (seconds < 60) context.getString(R.string.duration_seconds, seconds)
-    else context.getString(R.string.duration_minutes, seconds / 60)
+fun shortDuration(context: Context, seconds: Int): String = when {
+    seconds < 60 -> context.getString(R.string.duration_seconds, seconds)
+    seconds < 3600 -> context.getString(R.string.duration_minutes, seconds / 60)
+    else -> context.getString(R.string.duration_hours, seconds / 3600)
+}
 
-/** Entries sorted by title like the iPhone app; untitled entries last. */
-fun sortedEntries(entries: List<KPEntry>): List<KPEntry> =
-    entries.sortedWith(compareBy<KPEntry> { it.title.isEmpty() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+/** Entries in the order chosen in Settings (by title by default, untitled last, as on iPhone). */
+fun sortedEntries(entries: List<KPEntry>): List<KPEntry> = AppSettings.sort(entries)
 
 /** An entry in a list: icon tile, title, username, and a long-press menu to copy. */
 @Composable

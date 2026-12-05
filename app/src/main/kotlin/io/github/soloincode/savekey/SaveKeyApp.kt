@@ -2,6 +2,7 @@
 package io.github.soloincode.savekey
 
 import android.app.Application
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.ClipboardLog
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.TemporaryFiles
@@ -13,6 +14,7 @@ import io.github.soloincode.savekey.data.TemporaryFiles
 class SaveKeyApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        AppSettings.init(this)
         DatabaseStore.init(this)
         ClipboardLog.load(this)
         NativeArgon2.install()

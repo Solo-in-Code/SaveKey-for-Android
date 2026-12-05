@@ -20,6 +20,8 @@ sealed interface Screen {
     data class Group(val uuid: UUID) : Screen
     data class Entry(val uuid: UUID) : Screen
 
+    data object Settings : Screen
+
     /** Edits the entry [uuid], or makes a new one in [group] when [uuid] is null. */
     data class EditEntry(val uuid: UUID?, val group: UUID) : Screen
 }
@@ -32,9 +34,6 @@ class Unlocked(val database: Database, val key: CompositeKey, val fileHash: Byte
  * drops them too, so a database is never left unlocked on disk.
  */
 object Session {
-    /** Seconds in the background before the database locks (iPhone default). */
-    const val LOCK_TIMEOUT_SECONDS = 60
-
     var database by mutableStateOf<Database?>(null)
         private set
     var ref by mutableStateOf<DatabaseRef?>(null)
@@ -144,12 +143,14 @@ object Session {
     }
 
     /**
-     * Locks if SaveKey has been in the background for [LOCK_TIMEOUT_SECONDS]. AutoFill calls this
+     * Locks if SaveKey has been in the background longer than the "Lock in background after" setting
+     * (0 = immediately, -1 = never). AutoFill calls this
      * before offering logins, because the lock otherwise only happens when SaveKey is reopened.
      */
     fun lockIfOverdue(context: Context) {
         val since = backgroundedAt ?: return
         val seconds = (SystemClock.elapsedRealtime() - since) / 1000
-        if (database != null && seconds >= LOCK_TIMEOUT_SECONDS) lock(context)
+        val limit = AppSettings.lockTimeout
+        if (database != null && limit >= 0 && seconds >= limit) lock(context)
     }
 }

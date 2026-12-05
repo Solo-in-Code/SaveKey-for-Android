@@ -59,6 +59,7 @@ import io.github.soloincode.savekey.core.CompositeKey
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.Kdbx
 import io.github.soloincode.savekey.core.KdbxException
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.BiometricKeys
 import io.github.soloincode.savekey.data.DatabaseSaver
 import io.github.soloincode.savekey.data.DatabaseRef
@@ -91,8 +92,9 @@ fun UnlockScreen(
     val scope = rememberCoroutineScope()
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
-    var keyFile by remember { mutableStateOf(ref.keyFileUri) }
-    var keyFileName by remember { mutableStateOf(ref.keyFileName) }
+    // "Remember key files" (on by default, as on iPhone).
+    var keyFile by remember { mutableStateOf(if (AppSettings.rememberKeyFiles) ref.keyFileUri else null) }
+    var keyFileName by remember { mutableStateOf(if (AppSettings.rememberKeyFiles) ref.keyFileName else null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
@@ -167,9 +169,13 @@ fun UnlockScreen(
                     val (db, key) = open(data, pw, keyData)
                     Unlocked(db, key, DatabaseSaver.sha256(data))
                 }
-                // Key files are remembered, as with the iPhone app's default setting.
+                // Key files are remembered unless "Remember key files" is off (as on iPhone).
                 var updated = ref
-                if (keyUri != ref.keyFileUri) updated = DatabaseStore.setKeyFile(ref, keyUri)
+                if (!AppSettings.rememberKeyFiles) {
+                    if (ref.keyFileUri != null) updated = DatabaseStore.setKeyFile(ref, null)
+                } else if (keyUri != ref.keyFileUri) {
+                    updated = DatabaseStore.setKeyFile(ref, keyUri)
+                }
                 updated = DatabaseStore.touch(updated)
                 when {
                     useBio && !hasBioKey && bioAvailable -> {
@@ -251,7 +257,7 @@ fun UnlockScreen(
 
     LaunchedEffect(Unit) {
         // As on iPhone: the fingerprint prompt appears by itself when it is set up.
-        if (hasBioKey && bioAvailable && !autoPrompted) {
+        if (hasBioKey && bioAvailable && !autoPrompted && AppSettings.autoPromptBiometrics) {
             autoPrompted = true
             unlockWithBiometrics()
         } else {

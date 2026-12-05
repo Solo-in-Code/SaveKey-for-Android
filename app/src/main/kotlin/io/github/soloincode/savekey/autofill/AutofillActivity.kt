@@ -4,8 +4,8 @@ package io.github.soloincode.savekey.autofill
 import android.app.assist.AssistStructure
 import android.content.Intent
 import android.os.Bundle
-import android.view.WindowManager
 import android.view.autofill.AutofillManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -42,10 +42,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.ui.applyScreenProtection
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.KPEntry
+import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.UrlMatcher
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.DatabaseStore
+import io.github.soloincode.savekey.data.SecureClipboard
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.ui.ConfirmDialog
 import io.github.soloincode.savekey.ui.EntryRow
@@ -69,7 +73,7 @@ class AutofillActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        window.applyScreenProtection()
         enableEdgeToEdge()
         val structure = IntentCompat.getParcelableExtra(intent, AutofillManager.EXTRA_ASSIST_STRUCTURE, AssistStructure::class.java)
         val parsed = structure?.let(LoginForm::parse)
@@ -100,6 +104,12 @@ class AutofillActivity : FragmentActivity() {
     }
 
     private fun fill(entry: KPEntry) {
+        // Settings → Copy one-time code after filling (as on iPhone): ready to paste on the next screen.
+        val otp = OTPConfig.from(entry)
+        if (otp != null && AppSettings.autoFillCopiesOtp) {
+            SecureClipboard.copy(this, otp.code(), sensitive = true)
+            Toast.makeText(applicationContext, getString(R.string.copied, getString(R.string.one_time_code)), Toast.LENGTH_SHORT).show()
+        }
         val dataset = Suggestions.login(this, entry, form, inlineSpec = null)
         setResult(RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset))
         finish()

@@ -27,9 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.Toasts
 
-/** "AutoFill · On" on the Databases screen; tapping it asks Android to make SaveKey the AutoFill service. */
+/** The AutoFill section of Settings: "AutoFill · On" (tapping asks Android to make SaveKey the service) and copying codes. */
 @Composable
 fun AutofillSetting() {
     val context = LocalContext.current
@@ -39,8 +40,8 @@ fun AutofillSetting() {
         enabled = isSaveKeyAutofill(context)
     }
     Column {
-        SectionHeader(stringResource(R.string.autofill))
-        GroupedRow(0, 1, onClick = if (enabled) null else ({
+        SectionHeader(stringResource(R.string.password_autofill))
+        GroupedRow(0, 2, onClick = if (enabled) null else ({
             val intent = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + context.packageName))
             try {
                 request.launch(intent)
@@ -59,6 +60,7 @@ fun AutofillSetting() {
                 Text(stringResource(R.string.autofill_turn_on), fontSize = 17.sp, color = c.accent)
             }
         }
+        SwitchRow(stringResource(R.string.copy_otp_after_filling), AppSettings.autoFillCopiesOtp, 1, 2, onChange = AppSettings::setAutoFillCopiesOtp)
         SectionFooter(stringResource(R.string.autofill_footer))
     }
 }
