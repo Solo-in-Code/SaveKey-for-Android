@@ -65,6 +65,7 @@ fun DatabasesScreen() {
     val scope = rememberCoroutineScope()
     val c = SK.colors
     var toRemove by remember { mutableStateOf<DatabaseRef?>(null) }
+    var generator by remember { mutableStateOf(false) }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -86,10 +87,16 @@ fun DatabasesScreen() {
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = c.background,
         topBar = {
-            LargeTitleBar(stringResource(R.string.databases), scroll, actions = {
-                GlassButton(R.drawable.ms_settings, stringResource(R.string.settings)) { Session.push(Screen.Settings) }
-                GlassButton(R.drawable.ms_add, stringResource(R.string.open_existing_database), onClick = openDatabase)
-            })
+            // As on iPhone: settings on the left; the generator and "open" on the right.
+            LargeTitleBar(
+                stringResource(R.string.databases),
+                scroll,
+                navigation = { GlassButton(R.drawable.ms_settings, stringResource(R.string.settings)) { Session.push(Screen.Settings) } },
+                actions = {
+                    GlassButton(R.drawable.ms_dice, stringResource(R.string.password_generator)) { generator = true }
+                    GlassButton(R.drawable.ms_add, stringResource(R.string.open_existing_database), onClick = openDatabase)
+                },
+            )
         },
     ) { padding ->
         val list = DatabaseStore.databases
@@ -114,6 +121,7 @@ fun DatabasesScreen() {
         }
     }
 
+    if (generator) GeneratorDialog(onDismiss = { generator = false })
     toRemove?.let { ref ->
         AlertDialog(
             onDismissRequest = { toRemove = null },

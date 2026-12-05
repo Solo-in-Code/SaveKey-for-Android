@@ -23,6 +23,11 @@ import io.github.soloincode.savekey.R
  * Its notification shows the countdown and offers "Clear now".
  */
 class ClipboardClearService : Service() {
+    // Settings → Language on Android 12 and older.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null

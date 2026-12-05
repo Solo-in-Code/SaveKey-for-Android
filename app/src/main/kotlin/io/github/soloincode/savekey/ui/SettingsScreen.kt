@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.ui
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.BuildConfig
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.data.AppLanguage
 import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.BiometricKeys
 import io.github.soloincode.savekey.data.Toasts
@@ -110,17 +110,17 @@ fun SettingsScreen() {
                 AppSettings.entrySort, AppSettings::changeEntrySort,
             )
 
-            // Android 13+ has a language setting per app.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                SectionHeader(stringResource(R.string.language))
-                val current = LocalConfiguration.current.locales[0]
-                GroupedRow(0, 1, onClick = { openLanguageSettings(context) }) {
-                    Text(stringResource(R.string.language), fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
-                    Text(current.getDisplayName(current).replaceFirstChar { it.uppercase(current) }, fontSize = 17.sp, color = c.secondaryText)
-                    Chevron()
-                }
-                SectionFooter(stringResource(R.string.language_footer))
-            }
+            SectionHeader(stringResource(R.string.language))
+            val activity = context as? Activity
+            PickerRow(
+                stringResource(R.string.language), 0, 1,
+                listOf<Pair<String?, String>>(null to stringResource(R.string.same_as_phone)) +
+                    AppLanguage.supported.map { it to AppLanguage.displayName(it) },
+                remember { AppLanguage.chosen(context) },
+                { tag -> if (activity != null && tag != AppLanguage.chosen(context)) AppLanguage.choose(activity, tag) },
+            )
+            // Android 13+ also has it in Android Settings.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) SectionFooter(stringResource(R.string.language_footer))
 
             SectionHeader(stringResource(R.string.about))
             GroupedRow(0, 1) {
@@ -183,15 +183,6 @@ private fun LinkRow(icon: Int, label: String, index: Int, count: Int, url: Strin
 private fun openUrl(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: ActivityNotFoundException) {
-        Toasts.show(context.getString(R.string.no_browser))
-    }
-}
-
-private fun openLanguageSettings(context: Context) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    try {
-        context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:" + context.packageName)))
     } catch (_: ActivityNotFoundException) {
         Toasts.show(context.getString(R.string.no_browser))
     }

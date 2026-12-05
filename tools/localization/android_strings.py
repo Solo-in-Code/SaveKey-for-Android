@@ -325,3 +325,4 @@ A("language_footer",
   "Altera apenas o idioma do SaveKey. Você também pode alterá-lo em Configurações do Android › Apps › SaveKey › Idioma.",
   "Altera apenas o idioma do SaveKey. Também pode alterá-lo em Definições do Android › Apps › SaveKey › Idioma.")
 A("duration_hours", "%1$d Std.", "%1$d h", "%1$d h", "%1$d h", "%1$d h")
+A("same_as_phone", "Wie Telefon", "Igual que el teléfono", "Comme le téléphone", "Come il telefono", "Igual ao celular", "Igual ao telemóvel")

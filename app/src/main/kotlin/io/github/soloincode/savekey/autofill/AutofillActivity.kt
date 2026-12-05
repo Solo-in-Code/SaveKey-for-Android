@@ -2,6 +2,7 @@
 package io.github.soloincode.savekey.autofill
 
 import android.app.assist.AssistStructure
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.autofill.AutofillManager
@@ -42,11 +43,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
 import io.github.soloincode.savekey.R
-import io.github.soloincode.savekey.ui.applyScreenProtection
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.UrlMatcher
+import io.github.soloincode.savekey.data.AppLanguage
 import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.SecureClipboard
@@ -61,6 +62,7 @@ import io.github.soloincode.savekey.ui.SearchField
 import io.github.soloincode.savekey.ui.SectionFooter
 import io.github.soloincode.savekey.ui.SectionHeader
 import io.github.soloincode.savekey.ui.UnlockScreen
+import io.github.soloincode.savekey.ui.applyScreenProtection
 import io.github.soloincode.savekey.ui.sortedEntries
 
 /**
@@ -69,6 +71,11 @@ import io.github.soloincode.savekey.ui.sortedEntries
  * never put on the clipboard.
  */
 class AutofillActivity : FragmentActivity() {
+    // Settings → Language on Android 12 and older.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
     private lateinit var form: LoginForm
 
     override fun onCreate(savedInstanceState: Bundle?) {

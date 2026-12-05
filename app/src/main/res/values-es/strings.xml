@@ -272,5 +272,10 @@
     <string name="about_logo">El logotipo de SaveKey no está cubierto por esta licencia; todos los derechos reservados.</string>
     <string name="view_the_license">Ver la licencia</string>
     <string name="source_code">Código fuente</string>
+    <string name="same_as_phone">Igual que el teléfono</string>
+    <string name="done">OK</string>
+    <string name="password_generator">Generador de contraseñas</string>
+    <string name="app_settings">Ajustes de la app</string>
+    <string name="lock_database">Bloquear base de datos</string>
     <string name="duration_hours">%1$d h</string>
 </resources>
