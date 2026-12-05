@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey.autofill
 
+import android.content.Context
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -42,6 +42,7 @@ import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.EntryDraft
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.UrlMatcher
+import io.github.soloincode.savekey.data.AppLanguage
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.data.Toasts
 import io.github.soloincode.savekey.ui.Chevron
@@ -55,15 +56,21 @@ import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.SectionFooter
 import io.github.soloincode.savekey.ui.SectionHeader
 import io.github.soloincode.savekey.ui.Segmented
+import io.github.soloincode.savekey.ui.applyScreenProtection
 
 /**
  * Opened after Android asked "Save to SaveKey?": unlocks a database if needed, then saves the
  * typed login as a new entry, or updates the password of the matching one.
  */
 class SaveLoginActivity : FragmentActivity() {
+    // Settings → Language on Android 12 and older.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        window.applyScreenProtection()
         enableEdgeToEdge()
         val login = PendingLogin.get()
         if (login == null) {

@@ -186,7 +186,7 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                             )
                         }
                         IconButton(onClick = { generator = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(painterResource(R.drawable.ms_password), contentDescription = stringResource(R.string.generate_password), tint = c.accent)
+                            Icon(painterResource(R.drawable.ms_dice), contentDescription = stringResource(R.string.generate_password), tint = c.accent)
                         }
                     }
                     if (draft.password.isNotEmpty()) {

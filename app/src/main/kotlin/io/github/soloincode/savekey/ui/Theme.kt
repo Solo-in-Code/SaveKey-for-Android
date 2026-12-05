@@ -7,6 +7,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import io.github.soloincode.savekey.data.AppSettings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -113,7 +114,7 @@ object SK {
 }
 
 @Composable
-fun SaveKeyTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun SaveKeyTheme(dark: Boolean = appearanceIsDark(), content: @Composable () -> Unit) {
     val p = if (dark) SaveKeyColors.Dark else SaveKeyColors.Light
     // Material components (dialogs, menus, text fields) pick up the same colours.
     val scheme = if (dark) {
@@ -142,4 +143,12 @@ fun SaveKeyTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () 
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = SaveKeyTypography, content = content)
     }
+}
+
+/** Dark or light, from Settings → Appearance (Automatic follows the phone). */
+@Composable
+fun appearanceIsDark(): Boolean = when (AppSettings.appearance) {
+    AppSettings.Appearance.SYSTEM -> isSystemInDarkTheme()
+    AppSettings.Appearance.LIGHT -> false
+    AppSettings.Appearance.DARK -> true
 }

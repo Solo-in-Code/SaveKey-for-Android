@@ -2,6 +2,7 @@
 package io.github.soloincode.savekey.autofill
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.CancellationSignal
@@ -9,11 +10,12 @@ import android.service.autofill.AutofillService
 import android.service.autofill.FillCallback
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
-import android.service.autofill.SaveInfo
 import android.service.autofill.SaveCallback
+import android.service.autofill.SaveInfo
 import android.service.autofill.SaveRequest
 import android.widget.inline.InlinePresentationSpec
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.data.AppLanguage
 import io.github.soloincode.savekey.data.DatabaseStore
 import io.github.soloincode.savekey.data.Session
 
@@ -28,6 +30,11 @@ import io.github.soloincode.savekey.data.Session
  *   asks "Save to SaveKey?", and [onSaveRequest] opens [SaveLoginActivity].
  */
 class SaveKeyAutofillService : AutofillService() {
+    // Settings → Language on Android 12 and older.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
 
     override fun onFillRequest(request: FillRequest, cancellationSignal: CancellationSignal, callback: FillCallback) {
         val structure = request.fillContexts.lastOrNull()?.structure

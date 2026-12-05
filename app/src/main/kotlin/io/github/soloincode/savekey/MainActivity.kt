@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.soloincode.savekey
 
+import android.content.Context
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,6 +15,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
+import io.github.soloincode.savekey.data.AppLanguage
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.DatabaseSaver
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
@@ -24,16 +26,23 @@ import io.github.soloincode.savekey.ui.EntryScreen
 import io.github.soloincode.savekey.ui.GroupScreen
 import io.github.soloincode.savekey.ui.SamsungNoticeHost
 import io.github.soloincode.savekey.ui.SaveKeyTheme
+import io.github.soloincode.savekey.ui.SettingsScreen
 import io.github.soloincode.savekey.ui.ToastHost
 import io.github.soloincode.savekey.ui.UnlockScreen
+import io.github.soloincode.savekey.ui.applyScreenProtection
 import kotlinx.coroutines.delay
 
 class MainActivity : FragmentActivity() {
+    // Settings → Language on Android 12 and older.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Blank in screenshots, screen recordings, casting, screen-reading assistants and the
         // recent-apps preview. Dialogs and menus inherit it from this window.
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        window.applyScreenProtection()
         enableEdgeToEdge()
         setContent {
             SaveKeyTheme {
@@ -60,6 +69,9 @@ class MainActivity : FragmentActivity() {
 private fun AppRoot() {
     val context = LocalContext.current
     BackHandler(enabled = Session.backStack.size > 1) { Session.back(context) }
+    // Settings → Block screenshots takes effect at once.
+    val block = AppSettings.blockScreenshots
+    LaunchedEffect(block) { (context as? android.app.Activity)?.window?.applyScreenProtection() }
     // While a database is open and SaveKey is on screen, follow changes saved elsewhere (as on iPhone).
     val db = Session.database
     if (db != null) {
@@ -77,6 +89,7 @@ private fun AppRoot() {
             is Screen.Group -> GroupScreen(screen.uuid)
             is Screen.Entry -> EntryScreen(screen.uuid)
             is Screen.EditEntry -> EditEntryScreen(screen.uuid, screen.group)
+            Screen.Settings -> SettingsScreen()
         }
         ToastHost()
         SamsungNoticeHost()

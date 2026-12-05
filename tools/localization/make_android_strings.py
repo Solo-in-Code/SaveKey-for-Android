@@ -7,8 +7,10 @@ For each text in app/src/main/res/values/strings.xml (English):
 2. otherwise the iPhone app's translation of the same English text (tables/strings_*.py, copied
    from SaveKey-for-Iphone Tools/Localization), so both apps use the same words.
 
-Writes values-de, values-es, values-fr, values-it, values-pt-rBR (Brazil) and values-pt
-(Portugal, and any other Portuguese). Fails if a text has no translation or its placeholders differ.
+Norwegian (values-nb Bokmål, values-nn Nynorsk) comes from android_nordic.py for every text.
+
+Writes values-de, values-es, values-fr, values-it, values-nb, values-nn, values-pt-rBR (Brazil)
+and values-pt (Portugal, and any other Portuguese). Fails if a text has no translation or its placeholders differ.
 
     python3 tools/localization/make_android_strings.py          # write
     python3 tools/localization/make_android_strings.py --check  # only check (CI)
@@ -20,10 +22,14 @@ import xml.etree.ElementTree as ET
 
 HERE = pathlib.Path(__file__).resolve().parent
 RES = HERE.parent.parent / "app" / "src" / "main" / "res"
-LANGS = {"de": "values-de", "es": "values-es", "fr": "values-fr", "it": "values-it", "br": "values-pt-rBR", "pt": "values-pt"}
+LANGS = {"de": "values-de", "es": "values-es", "fr": "values-fr", "it": "values-it", "br": "values-pt-rBR", "pt": "values-pt",
+         "nb": "values-nb", "nn": "values-nn"}
+# Languages the iPhone app doesn't have yet: translated only in android_nordic.py.
+NORDIC_LANGS = ("nb", "nn")
 
 IOS: dict[str, dict[str, str]] = {}
 ANDROID: dict[str, dict[str, str]] = {}
+NORDIC: dict[str, dict[str, str]] = {}
 
 
 def _langs(de, es, fr, it, br, pt):
@@ -44,10 +50,17 @@ def A(name, de, es, fr, it, br, pt=None):
     ANDROID[name] = _langs(de, es, fr, it, br, pt)
 
 
+def N(name, nb, nn):
+    if name in NORDIC:
+        sys.exit(f"duplicate name in android_nordic.py: {name}")
+    NORDIC[name] = {"nb": nb, "nn": nn}
+
+
 def load():
     for table in sorted((HERE / "tables").glob("strings_*.py")):
         exec(compile(table.read_text(), str(table), "exec"), {"K": K, "INFO": INFO})
     exec(compile((HERE / "android_strings.py").read_text(), "android_strings.py", "exec"), {"A": A})
+    exec(compile((HERE / "android_nordic.py").read_text(), "android_nordic.py", "exec"), {"N": N})
 
 
 def unescape(s):
@@ -132,12 +145,19 @@ def main():
                 values = {lang: v if v.endswith((".", "!", "?", "…")) else v + "." for lang, v in values.items()}
             elif key.endswith(".") and not english.endswith("."):
                 values = {lang: v.rstrip(".") for lang, v in values.items()}
+        if name in NORDIC:
+            values = {**values, **NORDIC[name]}
+        else:
+            problems.append(f"android_nordic.py: no Norwegian for {name}: {english!r}")
         for lang, value in values.items():
             if placeholders(value) != placeholders(english):
                 problems.append(f"{lang}: placeholders differ for {name}: {value!r}")
             if not value.strip():
                 problems.append(f"{lang}: empty translation for {name}")
             results[lang].append((name, value, e.get("formatted")))
+    names = {e.get("name") for e in source.findall("string")}
+    for name in sorted(set(NORDIC) - names):
+        problems.append(f"android_nordic.py: {name} is not in values/strings.xml")
     for name in sorted(set(ANDROID) - used_android):
         problems.append(f"android_strings.py: {name} is not in values/strings.xml")
 

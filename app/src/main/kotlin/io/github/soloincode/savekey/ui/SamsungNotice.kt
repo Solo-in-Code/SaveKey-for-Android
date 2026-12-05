@@ -27,7 +27,8 @@ object SamsungNotice {
         private set
 
     fun afterSecretCopied(context: Context) {
-        if (!SecureClipboard.isSamsung) return
+        // About the timer: shown only when there is one.
+        if (!SecureClipboard.isSamsung || SecureClipboard.timeoutSeconds <= 0) return
         if (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_OFF, false)) return
         visible = true
     }
@@ -50,7 +51,7 @@ fun SamsungNoticeHost() {
         onDismissRequest = { SamsungNotice.dismiss() },
         title = { Text(stringResource(R.string.samsung_notice_title)) },
         text = {
-            Text(stringResource(R.string.samsung_notice_text, shortDuration(context, SecureClipboard.TIMEOUT_SECONDS)))
+            Text(stringResource(R.string.samsung_notice_text, shortDuration(context, SecureClipboard.timeoutSeconds)))
         },
         confirmButton = {
             TextButton(onClick = { SamsungNotice.dismiss() }) { Text(stringResource(R.string.ok)) }

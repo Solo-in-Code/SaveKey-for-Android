@@ -56,6 +56,7 @@ import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.PasswordStrength
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.data.Toasts
@@ -327,7 +328,7 @@ private fun ValueRow(
 private fun SecretRow(label: String, value: String, index: Int, count: Int, showStrength: Boolean) {
     val context = LocalContext.current
     val c = SK.colors
-    var shown by rememberSaveable(label) { mutableStateOf(false) }
+    var shown by rememberSaveable(label) { mutableStateOf(AppSettings.showPasswordsByDefault) }
     val copy = { copySecret(context, label, value) }
     GroupedRow(index, count, onClick = copy) {
         Column(Modifier.weight(1f).padding(vertical = 2.dp)) {

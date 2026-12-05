@@ -44,10 +44,10 @@ import io.github.soloincode.savekey.data.GeneratorSettings
 
 /**
  * The password generator, as on iPhone: character-set passwords or EFF passphrases.
- * [onUse] gets the password; the settings are kept for next time.
+ * [onUse] gets the password (without it, the generator is only for copying); the settings are kept for next time.
  */
 @Composable
-fun GeneratorDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
+fun GeneratorDialog(onDismiss: () -> Unit, onUse: ((String) -> Unit)? = null) {
     // Full screen; it inherits the window's screenshot protection (FLAG_SECURE).
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         GeneratorContent(onDismiss, onUse)
@@ -55,7 +55,7 @@ fun GeneratorDialog(onDismiss: () -> Unit, onUse: (String) -> Unit) {
 }
 
 @Composable
-private fun GeneratorContent(onDismiss: () -> Unit, onUse: (String) -> Unit) {
+private fun GeneratorContent(onDismiss: () -> Unit, onUse: ((String) -> Unit)?) {
     val context = LocalContext.current
     val c = SK.colors
     var passphrase by remember { mutableStateOf(GeneratorSettings.usesPassphrase(context)) }
@@ -75,9 +75,10 @@ private fun GeneratorContent(onDismiss: () -> Unit, onUse: (String) -> Unit) {
         topBar = {
             InlineTitleBar(
                 stringResource(R.string.generator),
-                navigation = { GlassButton(R.drawable.ms_close, stringResource(R.string.cancel), onDismiss) },
+                // On its own (from the Databases screen or a group's menu) it only copies, so it closes with "Done".
+                navigation = { GlassButton(R.drawable.ms_close, stringResource(if (onUse == null) R.string.done else R.string.cancel), onDismiss) },
                 actions = {
-                    if (generated.isNotEmpty()) GlassButton(R.drawable.ms_check, stringResource(R.string.use)) { onUse(generated) }
+                    if (onUse != null && generated.isNotEmpty()) GlassButton(R.drawable.ms_check, stringResource(R.string.use)) { onUse(generated) }
                 },
             )
         },

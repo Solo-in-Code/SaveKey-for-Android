@@ -18,9 +18,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.KPGroup
+import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
 import java.util.UUID
@@ -70,13 +72,16 @@ fun GroupScreen(uuid: UUID) {
     // drawn again too (a group or entry is the same object after an edit or a merge).
     val changes = Session.changes
     // Groups by name with the Recycle Bin last, then entries by title, as on iPhone.
-    val groups = remember(group, changes) {
-        group.groups.sortedWith(compareBy<KPGroup> { it === bin }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    val showBin = AppSettings.showRecycleBin
+    val entrySort = AppSettings.entrySort
+    val groups = remember(group, changes, showBin) {
+        group.groups.filter { showBin || it !== bin }
+            .sortedWith(compareBy<KPGroup> { it === bin }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
-    val entries = remember(group, changes) { sortedEntries(group.entries) }
+    val entries = remember(group, changes, entrySort) { sortedEntries(group.entries) }
     val title = if (isRoot) db.meta.databaseName.ifEmpty { Session.ref?.displayName ?: group.name } else group.name
     val searching = query.isNotBlank()
-    val results = remember(query, changes) { if (searching) sortedEntries(db.search(query)) else emptyList() }
+    val results = remember(query, changes, entrySort) { if (searching) sortedEntries(db.search(query)) else emptyList() }
     val writable = Session.isWritable
     var addMenu by remember { mutableStateOf(false) }
     var newGroup by remember { mutableStateOf(false) }
@@ -85,6 +90,7 @@ fun GroupScreen(uuid: UUID) {
     var moving by remember { mutableStateOf<KPGroup?>(null) }
     var choosingIcon by remember { mutableStateOf<KPGroup?>(null) }
     var emptyingBin by remember { mutableStateOf(false) }
+    var generator by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -124,9 +130,13 @@ fun GroupScreen(uuid: UUID) {
                                 )
                             }
                         }
-                    } else if (writable && isBin && (groups.isNotEmpty() || entries.isNotEmpty())) {
-                        GlassButton(R.drawable.ms_delete, stringResource(R.string.empty_recycle_bin)) { emptyingBin = true }
                     }
+                    MoreMenu(
+                        onEmptyBin = if (writable && isBin && (groups.isNotEmpty() || entries.isNotEmpty())) ({ emptyingBin = true }) else null,
+                        onRename = if (writable && !isRoot && !isBin) ({ renaming = group }) else null,
+                        onChangeIcon = if (writable && !isRoot && !isBin) ({ choosingIcon = group }) else null,
+                        onGenerator = { generator = true },
+                    )
                 },
             )
         },
@@ -226,6 +236,7 @@ fun GroupScreen(uuid: UUID) {
         }
     }
 
+    if (generator) GeneratorDialog(onDismiss = { generator = false })
     if (newGroup) {
         GroupNameDialog(stringResource(R.string.new_group), "", onDismiss = { newGroup = false }) { name ->
             newGroup = false
@@ -355,5 +366,82 @@ private fun EmptyGroup(isRecycleBin: Boolean) {
 private fun CenteredNote(text: String) {
     Box(Modifier.fillMaxWidth().padding(top = 80.dp), contentAlignment = Alignment.Center) {
         Text(text, fontSize = 17.sp, color = SK.colors.secondaryText)
+    }
+}
+
+/**
+ * The "⋯" menu of every group, as on iPhone: sort order, what can be done with this group, the
+ * password generator, settings and locking.
+ */
+@Composable
+private fun MoreMenu(onEmptyBin: (() -> Unit)?, onRename: (() -> Unit)?, onChangeIcon: (() -> Unit)?, onGenerator: () -> Unit) {
+    val context = LocalContext.current
+    val c = SK.colors
+    var open by remember { mutableStateOf(false) }
+    fun pick(action: () -> Unit) {
+        open = false
+        action()
+    }
+    Box {
+        GlassButton(R.drawable.ms_more, stringResource(R.string.more)) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            val sorts = listOf(
+                AppSettings.EntrySort.TITLE to R.string.title,
+                AppSettings.EntrySort.MODIFIED to R.string.last_modified,
+                AppSettings.EntrySort.CREATED to R.string.created,
+                AppSettings.EntrySort.USERNAME to R.string.username,
+            )
+            for ((sort, label) in sorts) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = {
+                        if (AppSettings.entrySort == sort) {
+                            Icon(painterResource(R.drawable.ms_check), contentDescription = null)
+                        } else {
+                            Spacer(Modifier.size(24.dp))
+                        }
+                    },
+                    onClick = { pick { AppSettings.changeEntrySort(sort) } },
+                )
+            }
+            HorizontalDivider()
+            if (onEmptyBin != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.empty_recycle_bin), color = c.red) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ms_delete), contentDescription = null, tint = c.red) },
+                    onClick = { pick(onEmptyBin) },
+                )
+            }
+            if (onRename != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.rename_group)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ms_edit), contentDescription = null) },
+                    onClick = { pick(onRename) },
+                )
+            }
+            if (onChangeIcon != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.change_icon)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ms_image), contentDescription = null) },
+                    onClick = { pick(onChangeIcon) },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.password_generator)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ms_dice), contentDescription = null) },
+                onClick = { pick(onGenerator) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_settings)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ms_settings), contentDescription = null) },
+                onClick = { pick { Session.push(Screen.Settings) } },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.lock_database)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ms_lock), contentDescription = null) },
+                onClick = { pick { Session.lock(context) } },
+            )
+        }
     }
 }

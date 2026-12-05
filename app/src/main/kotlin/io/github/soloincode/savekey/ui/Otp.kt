@@ -6,7 +6,6 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,12 +63,13 @@ import com.journeyapps.barcodescanner.ScanOptions
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.Base32
 import io.github.soloincode.savekey.core.OTPConfig
+import io.github.soloincode.savekey.data.AppLanguage
+import java.time.Instant
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import kotlin.math.max
 
 /**
  * The live code, as on iPhone: grouped digits, a countdown ring that turns red in the last five
@@ -362,8 +362,13 @@ private fun readQr(context: Context, uri: Uri): String? = try {
 
 /** ZXing's scanner, with screenshots blocked like the rest of SaveKey (the QR code holds the secret). */
 class SecureCaptureActivity : CaptureActivity() {
+    // Settings → Language on Android 12 and older.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        window.applyScreenProtection()
         super.onCreate(savedInstanceState)
     }
 }

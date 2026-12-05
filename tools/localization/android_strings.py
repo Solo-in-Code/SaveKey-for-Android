@@ -308,3 +308,21 @@ A("no_app_opens",
 # Same English as the iPhone app, different meaning here.
 A("back", "Zurück", "Atrás", "Retour", "Indietro", "Voltar")  # the back button (on iPhone: the back of a card)
 A("caps_title", "Erster groß", "Inicial", "Initiale", "Iniziale", "Inicial")  # passphrase words in Title Case
+
+# Settings
+A("block_screenshots_footer",
+  "Bildschirmfotos und Bildschirmaufnahmen von SaveKey bleiben leer, die App-Übersicht zeigt keinen Inhalt und Assistenten, die den Bildschirm lesen, sehen deine Passwörter nicht.",
+  "Las capturas y grabaciones de pantalla de SaveKey salen en blanco, la vista de apps recientes oculta su contenido y los asistentes que leen la pantalla no ven tus contraseñas.",
+  "Les captures et enregistrements d'écran de SaveKey sont vides, l'aperçu des apps récentes masque son contenu et les assistants qui lisent l'écran ne voient pas vos mots de passe.",
+  "Gli screenshot e le registrazioni dello schermo di SaveKey risultano vuoti, la schermata delle app recenti ne nasconde il contenuto e gli assistenti che leggono lo schermo non vedono le tue password.",
+  "As capturas e gravações de tela do SaveKey ficam em branco, a tela de apps recentes oculta o conteúdo e os assistentes que leem a tela não veem suas senhas.",
+  "As capturas e gravações de ecrã do SaveKey ficam em branco, o ecrã de apps recentes oculta o conteúdo e os assistentes que leem o ecrã não veem as suas palavras-passe.")
+A("language_footer",
+  "Ändert nur die Sprache von SaveKey. Du kannst sie auch unter Android-Einstellungen › Apps › SaveKey › Sprache ändern.",
+  "Cambia solo el idioma de SaveKey. También puedes cambiarlo en Ajustes de Android › Aplicaciones › SaveKey › Idioma.",
+  "Change uniquement la langue de SaveKey. Vous pouvez aussi la changer dans Paramètres Android › Applications › SaveKey › Langue.",
+  "Cambia solo la lingua di SaveKey. Puoi cambiarla anche in Impostazioni di Android › App › SaveKey › Lingua.",
+  "Altera apenas o idioma do SaveKey. Você também pode alterá-lo em Configurações do Android › Apps › SaveKey › Idioma.",
+  "Altera apenas o idioma do SaveKey. Também pode alterá-lo em Definições do Android › Apps › SaveKey › Idioma.")
+A("duration_hours", "%1$d Std.", "%1$d h", "%1$d h", "%1$d h", "%1$d h")
+A("same_as_phone", "Wie Telefon", "Igual que el teléfono", "Comme le téléphone", "Come il telefono", "Igual ao celular", "Igual ao telemóvel")
