@@ -60,7 +60,7 @@ fun AutofillSetting() {
                 Text(stringResource(R.string.autofill_turn_on), fontSize = 17.sp, color = c.accent)
             }
         }
-        SwitchRow(stringResource(R.string.copy_otp_after_filling), AppSettings.autoFillCopiesOtp, 1, 2, onChange = AppSettings::setAutoFillCopiesOtp)
+        SwitchRow(stringResource(R.string.copy_otp_after_filling), AppSettings.autoFillCopiesOtp, 1, 2, onChange = AppSettings::changeAutoFillCopiesOtp)
         SectionFooter(stringResource(R.string.autofill_footer))
     }
 }

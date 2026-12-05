@@ -59,9 +59,9 @@ fun SettingsScreen() {
             PickerRow(
                 stringResource(R.string.clear_clipboard_after), row++, securityRows,
                 AppSettings.clipboardTimeouts.map { it to if (it == 0) stringResource(R.string.never) else shortDuration(context, it) },
-                AppSettings.clipboardTimeout, AppSettings::setClipboardTimeout,
+                AppSettings.clipboardTimeout, AppSettings::changeClipboardTimeout,
             )
-            SwitchRow(stringResource(R.string.clear_clipboard_when_locking), AppSettings.clearClipboardOnLock, row++, securityRows, onChange = AppSettings::setClearClipboardOnLock)
+            SwitchRow(stringResource(R.string.clear_clipboard_when_locking), AppSettings.clearClipboardOnLock, row++, securityRows, onChange = AppSettings::changeClearClipboardOnLock)
             PickerRow(
                 stringResource(R.string.lock_in_background_after), row++, securityRows,
                 AppSettings.lockTimeouts.map {
@@ -71,19 +71,19 @@ fun SettingsScreen() {
                         else -> shortDuration(context, it)
                     }
                 },
-                AppSettings.lockTimeout, AppSettings::setLockTimeout,
+                AppSettings.lockTimeout, AppSettings::changeLockTimeout,
             )
             if (bioAvailable) {
                 SwitchRow(
                     stringResource(R.string.prompt_biometrics_automatically, BiometricKeys.name(context)),
-                    AppSettings.autoPromptBiometrics, row++, securityRows, onChange = AppSettings::setAutoPromptBiometrics,
+                    AppSettings.autoPromptBiometrics, row++, securityRows, onChange = AppSettings::changeAutoPromptBiometrics,
                 )
             }
-            SwitchRow(stringResource(R.string.remember_key_files), AppSettings.rememberKeyFiles, row++, securityRows, onChange = AppSettings::setRememberKeyFiles)
-            SwitchRow(stringResource(R.string.show_passwords_by_default), AppSettings.showPasswordsByDefault, row, securityRows, onChange = AppSettings::setShowPasswordsByDefault)
+            SwitchRow(stringResource(R.string.remember_key_files), AppSettings.rememberKeyFiles, row++, securityRows, onChange = AppSettings::changeRememberKeyFiles)
+            SwitchRow(stringResource(R.string.show_passwords_by_default), AppSettings.showPasswordsByDefault, row, securityRows, onChange = AppSettings::changeShowPasswordsByDefault)
 
             SectionHeader(stringResource(R.string.screen_protection))
-            SwitchRow(stringResource(R.string.block_screenshots), AppSettings.blockScreenshots, 0, 1, onChange = AppSettings::setBlockScreenshots)
+            SwitchRow(stringResource(R.string.block_screenshots), AppSettings.blockScreenshots, 0, 1, onChange = AppSettings::changeBlockScreenshots)
             SectionFooter(stringResource(R.string.block_screenshots_footer))
 
             AutofillSetting()
@@ -96,9 +96,9 @@ fun SettingsScreen() {
                     AppSettings.Appearance.LIGHT to stringResource(R.string.appearance_light),
                     AppSettings.Appearance.DARK to stringResource(R.string.appearance_dark),
                 ),
-                AppSettings.appearance, AppSettings::setAppearance,
+                AppSettings.appearance, AppSettings::changeAppearance,
             )
-            SwitchRow(stringResource(R.string.show_recycle_bin), AppSettings.showRecycleBin, 1, 3, onChange = AppSettings::setShowRecycleBin)
+            SwitchRow(stringResource(R.string.show_recycle_bin), AppSettings.showRecycleBin, 1, 3, onChange = AppSettings::changeShowRecycleBin)
             PickerRow(
                 stringResource(R.string.sort_entries_by), 2, 3,
                 listOf(
@@ -107,7 +107,7 @@ fun SettingsScreen() {
                     AppSettings.EntrySort.CREATED to stringResource(R.string.created),
                     AppSettings.EntrySort.USERNAME to stringResource(R.string.username),
                 ),
-                AppSettings.entrySort, AppSettings::setEntrySort,
+                AppSettings.entrySort, AppSettings::changeEntrySort,
             )
 
             // Android 13+ has a language setting per app.

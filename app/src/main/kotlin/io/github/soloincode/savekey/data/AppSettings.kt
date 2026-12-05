@@ -64,17 +64,17 @@ object AppSettings {
         entrySort = runCatching { EntrySort.valueOf(prefs.getString("entrySort", null) ?: "") }.getOrDefault(EntrySort.TITLE)
     }
 
-    fun setClipboardTimeout(v: Int) { clipboardTimeout = v; prefs.edit().putInt("clipboardTimeout", v).apply() }
-    fun setClearClipboardOnLock(v: Boolean) { clearClipboardOnLock = v; prefs.edit().putBoolean("clearClipboardOnLock", v).apply() }
-    fun setLockTimeout(v: Int) { lockTimeout = v; prefs.edit().putInt("lockTimeout", v).apply() }
-    fun setAutoPromptBiometrics(v: Boolean) { autoPromptBiometrics = v; prefs.edit().putBoolean("autoPromptBiometrics", v).apply() }
-    fun setRememberKeyFiles(v: Boolean) { rememberKeyFiles = v; prefs.edit().putBoolean("rememberKeyFiles", v).apply() }
-    fun setShowPasswordsByDefault(v: Boolean) { showPasswordsByDefault = v; prefs.edit().putBoolean("showPasswords", v).apply() }
-    fun setBlockScreenshots(v: Boolean) { blockScreenshots = v; prefs.edit().putBoolean("blockScreenshots", v).apply() }
-    fun setAutoFillCopiesOtp(v: Boolean) { autoFillCopiesOtp = v; prefs.edit().putBoolean("autoFillCopiesOTP", v).apply() }
-    fun setAppearance(v: Appearance) { appearance = v; prefs.edit().putString("appearance", v.name).apply() }
-    fun setShowRecycleBin(v: Boolean) { showRecycleBin = v; prefs.edit().putBoolean("showRecycleBin", v).apply() }
-    fun setEntrySort(v: EntrySort) { entrySort = v; prefs.edit().putString("entrySort", v.name).apply() }
+    fun changeClipboardTimeout(v: Int) { clipboardTimeout = v; prefs.edit().putInt("clipboardTimeout", v).apply() }
+    fun changeClearClipboardOnLock(v: Boolean) { clearClipboardOnLock = v; prefs.edit().putBoolean("clearClipboardOnLock", v).apply() }
+    fun changeLockTimeout(v: Int) { lockTimeout = v; prefs.edit().putInt("lockTimeout", v).apply() }
+    fun changeAutoPromptBiometrics(v: Boolean) { autoPromptBiometrics = v; prefs.edit().putBoolean("autoPromptBiometrics", v).apply() }
+    fun changeRememberKeyFiles(v: Boolean) { rememberKeyFiles = v; prefs.edit().putBoolean("rememberKeyFiles", v).apply() }
+    fun changeShowPasswordsByDefault(v: Boolean) { showPasswordsByDefault = v; prefs.edit().putBoolean("showPasswords", v).apply() }
+    fun changeBlockScreenshots(v: Boolean) { blockScreenshots = v; prefs.edit().putBoolean("blockScreenshots", v).apply() }
+    fun changeAutoFillCopiesOtp(v: Boolean) { autoFillCopiesOtp = v; prefs.edit().putBoolean("autoFillCopiesOTP", v).apply() }
+    fun changeAppearance(v: Appearance) { appearance = v; prefs.edit().putString("appearance", v.name).apply() }
+    fun changeShowRecycleBin(v: Boolean) { showRecycleBin = v; prefs.edit().putBoolean("showRecycleBin", v).apply() }
+    fun changeEntrySort(v: EntrySort) { entrySort = v; prefs.edit().putString("entrySort", v.name).apply() }
 
     /** Entries in the chosen order; untitled entries last when sorting by title, as on iPhone. */
     fun sort(entries: List<KPEntry>): List<KPEntry> = when (entrySort) {
