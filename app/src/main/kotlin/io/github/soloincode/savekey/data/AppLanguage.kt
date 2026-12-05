@@ -18,8 +18,8 @@ import java.util.Locale
  * starts in it ([wrap] in attachBaseContext).
  */
 object AppLanguage {
-    /** The languages SaveKey is translated into (the same as the iPhone app). */
-    val supported = listOf("en", "de", "es", "fr", "it", "pt-BR", "pt-PT")
+    /** The languages SaveKey is translated into: the iPhone app's, plus Norwegian Bokmål and Nynorsk. */
+    val supported = listOf("en", "de", "es", "fr", "it", "nb", "nn", "pt-BR", "pt-PT")
 
     private const val PREFS = "settings"
     private const val KEY = "language"
