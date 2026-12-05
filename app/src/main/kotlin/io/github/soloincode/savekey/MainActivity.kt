@@ -20,9 +20,12 @@ import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.DatabaseSaver
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
+import io.github.soloincode.savekey.ui.ChangeMasterKeyScreen
+import io.github.soloincode.savekey.ui.DatabaseSettingsScreen
 import io.github.soloincode.savekey.ui.DatabasesScreen
 import io.github.soloincode.savekey.ui.EditEntryScreen
 import io.github.soloincode.savekey.ui.EntryScreen
+import io.github.soloincode.savekey.ui.NewDatabaseScreen
 import io.github.soloincode.savekey.ui.GroupScreen
 import io.github.soloincode.savekey.ui.SamsungNoticeHost
 import io.github.soloincode.savekey.ui.SaveKeyTheme
@@ -90,6 +93,9 @@ private fun AppRoot() {
             is Screen.Entry -> EntryScreen(screen.uuid)
             is Screen.EditEntry -> EditEntryScreen(screen.uuid, screen.group)
             Screen.Settings -> SettingsScreen()
+            Screen.NewDatabase -> NewDatabaseScreen()
+            Screen.DatabaseSettings -> DatabaseSettingsScreen()
+            Screen.ChangeMasterKey -> ChangeMasterKeyScreen()
         }
         ToastHost()
         SamsungNoticeHost()

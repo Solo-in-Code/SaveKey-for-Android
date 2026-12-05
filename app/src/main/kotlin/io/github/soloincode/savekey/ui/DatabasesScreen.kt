@@ -66,6 +66,7 @@ fun DatabasesScreen() {
     val c = SK.colors
     var toRemove by remember { mutableStateOf<DatabaseRef?>(null) }
     var generator by remember { mutableStateOf(false) }
+    var addMenu by remember { mutableStateOf(false) }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -94,14 +95,35 @@ fun DatabasesScreen() {
                 navigation = { GlassButton(R.drawable.ms_settings, stringResource(R.string.settings)) { Session.push(Screen.Settings) } },
                 actions = {
                     GlassButton(R.drawable.ms_dice, stringResource(R.string.password_generator)) { generator = true }
-                    GlassButton(R.drawable.ms_add, stringResource(R.string.open_existing_database), onClick = openDatabase)
+                    // As on iPhone: open a database, or make a new one.
+                    Box {
+                        GlassButton(R.drawable.ms_add, stringResource(R.string.add)) { addMenu = true }
+                        DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.open_existing_database)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null) },
+                                onClick = {
+                                    addMenu = false
+                                    openDatabase()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.new_database)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ms_database), contentDescription = null) },
+                                onClick = {
+                                    addMenu = false
+                                    Session.push(Screen.NewDatabase)
+                                },
+                            )
+                        }
+                    }
                 },
             )
         },
     ) { padding ->
         val list = DatabaseStore.databases
         if (list.isEmpty()) {
-            EmptyDatabases(Modifier.padding(padding), openDatabase)
+            EmptyDatabases(Modifier.padding(padding), openDatabase) { Session.push(Screen.NewDatabase) }
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(padding)) {
                 item { Spacer(Modifier.height(16.dp)) }
@@ -163,7 +185,7 @@ private fun ClipboardTestLog() {
 }
 
 @Composable
-private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit) {
+private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit, onNew: () -> Unit) {
     val c = SK.colors
     Column(
         modifier.fillMaxSize().padding(horizontal = 40.dp),
@@ -190,6 +212,10 @@ private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit) {
             Icon(painterResource(R.drawable.ms_description_outline), contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.open_existing_database), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onNew, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+            Text(stringResource(R.string.new_database), fontSize = 17.sp, color = c.accent)
         }
     }
 }

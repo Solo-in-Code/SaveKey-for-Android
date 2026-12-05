@@ -326,3 +326,12 @@ A("language_footer",
   "Altera apenas o idioma do SaveKey. Também pode alterá-lo em Definições do Android › Apps › SaveKey › Idioma.")
 A("duration_hours", "%1$d Std.", "%1$d h", "%1$d h", "%1$d h", "%1$d h")
 A("same_as_phone", "Wie Telefon", "Igual que el teléfono", "Comme le téléphone", "Come il telefono", "Igual ao celular", "Igual ao telemóvel")
+
+# New database / Database settings
+A("security_footer",
+  "Höhere Kosten für die Schlüsselableitung verlangsamen Brute-Force-Angriffe, aber auch das Entsperren. Halte den Argon2-Speicher bei 64 MiB oder weniger, damit Telefone mit wenig Speicher und das automatische Ausfüllen der iPhone-App die Datenbank weiterhin entsperren können.",
+  "Un mayor coste de derivación de clave hace más lentos los ataques de fuerza bruta, pero también el desbloqueo. Mantén la memoria de Argon2 en 64 MiB o menos para que los teléfonos con poca memoria y el autorrelleno de la app de iPhone puedan seguir desbloqueando la base de datos.",
+  "Un coût de dérivation de clé plus élevé ralentit les attaques par force brute, mais aussi le déverrouillage. Gardez la mémoire Argon2 à 64 Mio ou moins pour que les téléphones avec peu de mémoire et le remplissage automatique de l'app iPhone puissent toujours déverrouiller la base.",
+  "Un costo di derivazione della chiave più alto rallenta gli attacchi a forza bruta, ma anche lo sblocco. Mantieni la memoria di Argon2 a 64 MiB o meno, così i telefoni con poca memoria e la compilazione automatica dell'app per iPhone possono ancora sbloccare il database.",
+  "Um custo maior de derivação de chave deixa os ataques de força bruta mais lentos, mas também o desbloqueio. Mantenha a memória do Argon2 em 64 MiB ou menos para que celulares com pouca memória e o preenchimento automático do app para iPhone ainda consigam desbloquear o banco de dados.",
+  "Um custo maior de derivação de chave torna os ataques de força bruta mais lentos, mas também o desbloqueio. Mantenha a memória do Argon2 em 64 MiB ou menos para que telemóveis com pouca memória e o preenchimento automático da app para iPhone ainda consigam desbloquear a base de dados.")

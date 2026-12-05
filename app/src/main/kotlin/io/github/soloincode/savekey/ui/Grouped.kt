@@ -146,6 +146,17 @@ fun SectionFooter(text: String) {
     )
 }
 
+/** A red message under a section, in place of its footer. */
+@Composable
+fun SectionError(text: String) {
+    Text(
+        text,
+        fontSize = 15.sp,
+        color = SK.colors.red,
+        modifier = Modifier.padding(start = SideMargin + 18.dp, end = SideMargin + 18.dp, top = 8.dp),
+    )
+}
+
 /**
  * One row of a rounded section. [index] and [count] give the rounded corners at the top and
  * bottom of the section, and the thin separator between rows (starting at [dividerStart]).
