@@ -57,6 +57,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Lists SaveKey's languages for Android 13+ (Settings → Apps → SaveKey → Language).
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true // BuildConfig.DEBUG shows the clipboard test log in test builds

@@ -25,6 +25,11 @@ jobs:
       - name: Engine tests (all iOS fixtures must match)
         run: ./gradlew --no-daemon :core:test
 
+      - name: Translations are complete and up to date
+        run: |
+          python3 tools/localization/make_android_strings.py
+          git diff --exit-code -- app/src/main/res || { echo "::error::Run tools/localization/make_android_strings.py and commit the result."; exit 1; }
+
       - name: Build the debug app
         run: ./gradlew --no-daemon :app:assembleDebug
 
