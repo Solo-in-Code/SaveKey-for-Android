@@ -49,23 +49,33 @@ jobs:
           cd "$GITHUB_WORKSPACE/out"
           sha256sum app-release-unsigned.apk | tee app-release-unsigned.apk.sha256
 
-      - name: Signing dry run (a throwaway key; the signed APK must be this build plus a signature)
+      - name: Release test APK, and a signing dry run
         if: matrix.dir == ''
         run: |
-          cd out
-          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass throwaway -alias throwaway \
-            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=throwaway" 2> /dev/null
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" \
-            --ks-key-alias throwaway --ks-pass pass:throwaway \
+          # Signed with the public test key (app/debug.keystore): installs over the test app, so
+          # the release build (with R8) can be tried before a release. It also checks that signing
+          # adds only the signature block, as the release workflow does with the private key.
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p "$RUNNER_TEMP/test"
+          "$tools/apksigner" sign --ks app/debug.keystore \
+            --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
-          --alignment-preserved \
-            --out "$RUNNER_TEMP/signed.apk" app-release-unsigned.apk
+            --alignment-preserved \
+            --out "$RUNNER_TEMP/test/SaveKey-release-test.apk" out/app-release-unsigned.apk
           pip install --quiet apksigcopier
-          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH" # apksigcopier uses apksigner
-          apksigcopier compare "$RUNNER_TEMP/signed.apk" --unsigned app-release-unsigned.apk
-          # Installable: uncompressed files aligned, native libraries on 16 KB pages.
-          zipalign -c -P 16 4 "$RUNNER_TEMP/signed.apk"
+          PATH="$tools:$PATH" apksigcopier compare "$RUNNER_TEMP/test/SaveKey-release-test.apk" --unsigned out/app-release-unsigned.apk
           echo "Signing adds only the signature block."
+          # Installable: uncompressed files aligned, native libraries on 16 KB pages.
+          "$tools/zipalign" -c -P 16 4 "$RUNNER_TEMP/test/SaveKey-release-test.apk"
+          echo "Permissions:"
+          "$tools/aapt2" dump permissions out/app-release-unsigned.apk
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.dir == ''
+        with:
+          name: savekey-release-test-apk
+          path: ${{ runner.temp }}/test/SaveKey-release-test.apk
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         with:
