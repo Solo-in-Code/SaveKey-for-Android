@@ -91,7 +91,7 @@ jobs:
           fi
           # The signed APK is the unsigned build plus the signature, as F-Droid will check.
           pip install --quiet apksigcopier
-          apksigcopier compare "$signed" --unsigned "$unsigned"
+          PATH="$ANDROID_HOME/build-tools/$BUILD_TOOLS:$PATH" apksigcopier compare "$signed" --unsigned "$unsigned"
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           echo "signed=$(sha256sum "$signed" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "unsigned=$(sha256sum "$unsigned" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

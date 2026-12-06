@@ -60,6 +60,7 @@ jobs:
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
             --out "$RUNNER_TEMP/signed.apk" app-release-unsigned.apk
           pip install --quiet apksigcopier
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH" # apksigcopier uses apksigner
           apksigcopier compare "$RUNNER_TEMP/signed.apk" --unsigned app-release-unsigned.apk
           echo "Signing adds only the signature block."
 
