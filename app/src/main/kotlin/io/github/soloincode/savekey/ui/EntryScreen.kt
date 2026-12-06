@@ -31,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -53,9 +54,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
-import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.KPEntry
+import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.PasswordStrength
+import io.github.soloincode.savekey.core.PaymentCard
+import io.github.soloincode.savekey.core.SpecialFolder
 import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
@@ -78,8 +81,19 @@ fun EntryScreen(uuid: UUID) {
         LaunchedEffect(uuid) { Session.back(context) }
         return
     }
-    val untitled = stringResource(R.string.no_title)
+    val notesName = stringResource(R.string.notes)
+    // A payment card or a secure note is shown the way the iPhone app shows it.
+    val card = remember(entry, changes) { PaymentCard.from(entry) }
+    val isNote = card == null && SpecialFolder.NOTES.contains(entry, db, notesName)
+    val untitled = stringResource(
+        when {
+            card != null -> R.string.card_word
+            isNote -> R.string.note
+            else -> R.string.no_title
+        },
+    )
     val writable = Session.isWritable
+    val revealCard = rememberSaveable(uuid) { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
@@ -90,11 +104,25 @@ fun EntryScreen(uuid: UUID) {
             InlineTitleBar(entry.title.ifEmpty { untitled }) {
                 if (writable) {
                     GlassButton(R.drawable.ms_edit, stringResource(R.string.edit)) {
-                        Session.push(Screen.EditEntry(entry.uuid, entry.parent?.uuid ?: db.root.uuid))
+                        if (card != null) {
+                            Session.push(Screen.EditCard(entry.uuid, null))
+                        } else {
+                            Session.push(Screen.EditEntry(entry.uuid, entry.parent?.uuid ?: db.root.uuid, note = isNote))
+                        }
                     }
                     Box {
                         GlassButton(R.drawable.ms_more_horiz, stringResource(R.string.more)) { menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (card != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.edit_all_fields)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ms_edit), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        Session.push(Screen.EditEntry(entry.uuid, entry.parent?.uuid ?: db.root.uuid))
+                                    },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.move)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
@@ -135,9 +163,27 @@ fun EntryScreen(uuid: UUID) {
                     GroupedRow(0, 1) {
                         Icon(painterResource(R.drawable.ms_warning), contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.entry_expired, formatDate(entry.times.expiry)), fontSize = 15.sp, color = c.red)
+                        Text(
+                            stringResource(
+                                when {
+                                    card != null -> R.string.card_expired
+                                    isNote -> R.string.note_expired
+                                    else -> R.string.entry_expired
+                                },
+                                formatDate(entry.times.expiry),
+                            ),
+                            fontSize = 15.sp,
+                            color = c.red,
+                        )
                     }
                 }
+
+                if (card != null) {
+                    CardPreview(card, entry.title, revealCard)
+                    CardDetails(entry, card, revealCard)
+                }
+
+                if (isNote && entry.notes.isNotEmpty()) NotesBlock(entry.notes, isNote = true)
 
                 Credentials(entry)
 
@@ -154,7 +200,8 @@ fun EntryScreen(uuid: UUID) {
                     }
                 }
 
-                val custom = entry.customFields.filter { !OTPConfig.isOtpField(it.key) }
+                val cardKeys = card?.fieldKeys.orEmpty()
+                val custom = entry.customFields.filter { !OTPConfig.isOtpField(it.key) && it.key !in cardKeys }
                 if (custom.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.fields))
                     custom.forEachIndexed { i, f ->
@@ -166,18 +213,13 @@ fun EntryScreen(uuid: UUID) {
                     }
                 }
 
-                if (entry.notes.isNotEmpty()) {
-                    SectionHeader(stringResource(R.string.notes))
-                    GroupedRow(0, 1) {
-                        SelectionContainer {
-                            Text(entry.notes, fontSize = 16.sp, color = c.text, modifier = Modifier.padding(vertical = 4.dp))
-                        }
-                    }
-                }
+                if (!isNote && entry.notes.isNotEmpty()) NotesBlock(entry.notes, isNote = false)
 
-                if (entry.attachments.isNotEmpty()) {
+                // A card's photos are shown with the card.
+                val files = if (card == null) entry.attachments else entry.attachments.filter { it.name !in PaymentCard.IMAGE_NAMES }
+                if (files.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.attachments))
-                    AttachmentList(entry.attachments)
+                    AttachmentList(files)
                 }
 
                 SectionHeader(stringResource(R.string.details))
@@ -229,12 +271,35 @@ fun EntryScreen(uuid: UUID) {
     }
 }
 
+/** The notes (a secure note's "Note"), selectable, with a long-press to copy. */
+@Composable
+private fun NotesBlock(notes: String, isNote: Boolean) {
+    val context = LocalContext.current
+    val c = SK.colors
+    val label = stringResource(if (isNote) R.string.note else R.string.notes)
+    SectionHeader(label)
+    GroupedRow(0, 1) {
+        SelectionContainer(Modifier.weight(1f)) {
+            Text(notes, fontSize = 16.sp, color = c.text, modifier = Modifier.padding(vertical = 4.dp))
+        }
+        // A secure note is copied like a password (cleared from the clipboard after a while).
+        IconButton(onClick = { if (isNote) copySecret(context, label, notes) else copyPlain(context, label, notes) }, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painterResource(R.drawable.ms_content_copy_outline),
+                contentDescription = stringResource(R.string.copy_named, label),
+                tint = c.accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
 /** Large icon, title, the group it is in, and tags as small capsules. */
 @Composable
 private fun Header(entry: KPEntry, customIcon: io.github.soloincode.savekey.core.CustomIcon?) {
     val c = SK.colors
     GroupedRow(0, 1) {
-        KeePassIcon(entry.iconID, customIcon, size = 52.dp, dimmed = entry.times.isExpired)
+        EntryIcon(entry, customIcon, size = 52.dp, dimmed = entry.times.isExpired)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SelectionContainer {
@@ -298,7 +363,7 @@ private fun Credentials(entry: KPEntry) {
 
 /** A field: small grey label over the value, and a copy button. Tapping the row copies too. */
 @Composable
-private fun ValueRow(
+internal fun ValueRow(
     label: String,
     value: String,
     index: Int,
@@ -325,17 +390,26 @@ private fun ValueRow(
  * iPhone), and for passwords a strength bar.
  */
 @Composable
-private fun SecretRow(label: String, value: String, index: Int, count: Int, showStrength: Boolean) {
+internal fun SecretRow(
+    label: String,
+    value: String,
+    index: Int,
+    count: Int,
+    showStrength: Boolean,
+    display: String = value,
+    shownState: MutableState<Boolean>? = null,
+) {
     val context = LocalContext.current
     val c = SK.colors
-    var shown by rememberSaveable(label) { mutableStateOf(AppSettings.showPasswordsByDefault) }
+    val own = rememberSaveable(label) { mutableStateOf(AppSettings.showPasswordsByDefault) }
+    var shown by (shownState ?: own)
     val copy = { copySecret(context, label, value) }
     GroupedRow(index, count, onClick = copy) {
         Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
             Text(label, fontSize = 12.sp, color = c.secondaryText)
             if (shown) {
                 SelectionContainer {
-                    Text(colouredPassword(value, c), fontSize = 17.sp, fontFamily = FontFamily.Monospace)
+                    Text(colouredPassword(display, c), fontSize = 17.sp, fontFamily = FontFamily.Monospace)
                 }
             } else {
                 // Between 8 and 16 dots, as on iPhone.
@@ -423,6 +497,10 @@ private val dateFormat: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 
 internal fun formatDate(instant: Instant): String = dateFormat.format(instant)
+
+/** The day only, e.g. "6 Dec 2026" (a secure note's second line in lists). */
+internal fun formatDay(instant: Instant): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(instant)
 
 private fun openUrl(context: Context, url: String, noBrowserMessage: String) {
     val full = if (url.contains("://")) url else "https://$url"

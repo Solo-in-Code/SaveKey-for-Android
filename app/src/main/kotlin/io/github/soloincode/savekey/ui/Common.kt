@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.CustomIcon
 import io.github.soloincode.savekey.core.KPEntry
+import io.github.soloincode.savekey.core.PaymentCard
 import io.github.soloincode.savekey.core.KPGroup
 import io.github.soloincode.savekey.data.SecureClipboard
 import io.github.soloincode.savekey.data.AppSettings
@@ -77,7 +78,12 @@ fun shortDuration(context: Context, seconds: Int): String = when {
 /** Entries in the order chosen in Settings (by title by default, untitled last, as on iPhone). */
 fun sortedEntries(entries: List<KPEntry>): List<KPEntry> = AppSettings.sort(entries)
 
-/** An entry in a list: icon tile, title, username, and a long-press menu to copy. */
+/**
+ * An entry in a list: icon tile, title, a second line, and a long-press menu to copy. The second
+ * line is the username, or for a card "Visa •••• 1111 · 12/27", or for a secure note ([isNote])
+ * without a username the date it was changed (its text stays private), as on iPhone; with
+ * [showPath], also where the entry is.
+ */
 @Composable
 fun EntryRow(
     entry: KPEntry,
@@ -85,6 +91,8 @@ fun EntryRow(
     index: Int,
     count: Int,
     subtitle: String? = null,
+    isNote: Boolean = false,
+    showPath: Boolean = false,
     copyMenu: Boolean = true,
     chevron: Boolean = true,
     onClick: () -> Unit,
@@ -93,12 +101,23 @@ fun EntryRow(
     val c = SK.colors
     var menu by remember { mutableStateOf(false) }
     val expired = entry.times.isExpired
-    val secondLine = subtitle ?: entry.userName
+    val card = PaymentCard.from(entry)
+    val cardWord = stringResource(R.string.card_word)
+    val primary = when {
+        card != null -> buildString {
+            append(if (card.number.isEmpty()) card.brandName else "${card.brandName.ifEmpty { cardWord }} •••• ${card.last4}")
+            card.expiry?.let { append(" · ").append(it.shortString) }
+        }
+        isNote && entry.userName.isEmpty() -> formatDay(entry.times.lastModification)
+        else -> entry.userName
+    }
+    val secondLine = subtitle ?: if (showPath && entry.path.isNotEmpty()) listOf(primary, entry.path).filter { it.isNotEmpty() }.joinToString(" · ") else primary
+    val noteLabel = stringResource(R.string.note)
     val usernameLabel = stringResource(R.string.username)
     val passwordLabel = stringResource(R.string.password)
     Box {
         GroupedRow(index, count, onClick = onClick, onLongClick = if (copyMenu) ({ menu = true }) else null, dividerStart = 64.dp) {
-            KeePassIcon(entry.iconID, customIcon, size = 34.dp, dimmed = expired)
+            EntryIcon(entry, customIcon, size = 34.dp, dimmed = expired)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -113,7 +132,7 @@ fun EntryRow(
                     Text(secondLine, fontSize = 12.sp, color = c.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (entry.attachments.isNotEmpty()) {
+            if (card == null && entry.attachments.isNotEmpty()) {
                 Icon(
                     painterResource(R.drawable.ms_attach_file),
                     contentDescription = null,
@@ -124,6 +143,15 @@ fun EntryRow(
             if (chevron) Chevron()
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (isNote && entry.notes.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.copy_note)) },
+                    onClick = {
+                        menu = false
+                        copySecret(context, noteLabel, entry.notes)
+                    },
+                )
+            }
             if (entry.userName.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.copy_username)) },

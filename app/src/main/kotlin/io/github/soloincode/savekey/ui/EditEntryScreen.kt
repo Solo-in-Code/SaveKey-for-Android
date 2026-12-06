@@ -49,6 +49,7 @@ import io.github.soloincode.savekey.R
 import io.github.soloincode.savekey.core.EntryDraft
 import io.github.soloincode.savekey.core.OTPConfig
 import io.github.soloincode.savekey.core.PasswordStrength
+import io.github.soloincode.savekey.core.SpecialFolder
 import io.github.soloincode.savekey.data.Files
 import io.github.soloincode.savekey.data.Session
 import java.time.Instant
@@ -59,9 +60,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Edits an entry, or makes a new one in [groupUuid] when [uuid] is null. Layout as on iPhone. */
+/**
+ * Edits an entry, or makes a new one in [groupUuid] when [uuid] is null. Layout as on iPhone.
+ * A [note] puts the note first and leaves out the login and one-time password unless the entry
+ * already has them; a new note outside the Notes folder goes into it (created if needed).
+ */
 @Composable
-fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
+fun EditEntryScreen(uuid: UUID?, groupUuid: UUID, note: Boolean = false) {
     val context = LocalContext.current
     val c = SK.colors
     val db = Session.database ?: return
@@ -72,7 +77,14 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
         return
     }
     val screen = Session.current
-    val original = remember(uuid) { entry?.let { EntryDraft.of(it) } ?: EntryDraft.new(db) }
+    val notesName = stringResource(R.string.notes)
+    val original = remember(uuid) {
+        entry?.let { EntryDraft.of(it) }
+            ?: if (note) EntryDraft.new(db).copy(userName = "", iconID = SpecialFolder.NOTES.iconID) else EntryDraft.new(db)
+    }
+    // A note shows the login and the one-time password only if it already has them.
+    val showsCredentials = !note || original.userName.isNotEmpty() || original.password.isNotEmpty() || original.url.isNotEmpty()
+    val showsOtp = !note || original.otp != null
     var draft by remember(uuid) { mutableStateOf(Session.drafts[screen] ?: original) }
     fun update(d: EntryDraft) {
         draft = d
@@ -131,7 +143,8 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
             }
         }
         if (entry == null) {
-            draft.saveNew(group, db)
+            val target = if (note && !SpecialFolder.NOTES.contains(group, db, notesName)) SpecialFolder.NOTES.findOrCreate(db, notesName) else group
+            draft.saveNew(target, db)
         } else if (changed) {
             draft.saveEdit(entry, db)
         }
@@ -145,7 +158,12 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
         containerColor = c.background,
         topBar = {
             InlineTitleBar(
-                stringResource(if (entry == null) R.string.new_entry else R.string.edit_entry),
+                stringResource(
+                    when {
+                        note -> if (entry == null) R.string.new_note else R.string.edit_note
+                        else -> if (entry == null) R.string.new_entry else R.string.edit_entry
+                    },
+                ),
                 navigation = { GlassButton(R.drawable.ms_close, stringResource(R.string.cancel)) { if (changed) confirmDiscard = true else close() } },
                 actions = { GlassButton(R.drawable.ms_check, stringResource(R.string.save)) { save() } },
             )
@@ -170,59 +188,65 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 FormField(draft.title, { update(draft.copy(title = it)) }, stringResource(R.string.title), capitalization = KeyboardCapitalization.Sentences)
             }
 
-            SectionHeader(stringResource(R.string.credentials))
-            GroupedRow(0, 3) {
-                FormField(draft.userName, { update(draft.copy(userName = it)) }, stringResource(R.string.username), keyboard = KeyboardType.Email)
-            }
-            GroupedRow(1, 3) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FormField(draft.password, { update(draft.copy(password = it)) }, stringResource(R.string.password), hidden = !showPassword, monospace = true)
-                        IconButton(onClick = { showPassword = !showPassword }, modifier = Modifier.size(36.dp)) {
-                            Icon(
-                                painterResource(if (showPassword) R.drawable.ms_visibility_off_outline else R.drawable.ms_visibility_outline),
-                                contentDescription = stringResource(if (showPassword) R.string.hide else R.string.show),
-                                tint = c.accent,
-                            )
+            if (note) NotesSection(draft.notes, isNote = true) { update(draft.copy(notes = it)) }
+
+            if (showsCredentials) {
+                SectionHeader(stringResource(R.string.credentials))
+                GroupedRow(0, 3) {
+                    FormField(draft.userName, { update(draft.copy(userName = it)) }, stringResource(R.string.username), keyboard = KeyboardType.Email)
+                }
+                GroupedRow(1, 3) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            FormField(draft.password, { update(draft.copy(password = it)) }, stringResource(R.string.password), hidden = !showPassword, monospace = true)
+                            IconButton(onClick = { showPassword = !showPassword }, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    painterResource(if (showPassword) R.drawable.ms_visibility_off_outline else R.drawable.ms_visibility_outline),
+                                    contentDescription = stringResource(if (showPassword) R.string.hide else R.string.show),
+                                    tint = c.accent,
+                                )
+                            }
+                            IconButton(onClick = { generator = true }, modifier = Modifier.size(36.dp)) {
+                                Icon(painterResource(R.drawable.ms_dice), contentDescription = stringResource(R.string.generate_password), tint = c.accent)
+                            }
                         }
-                        IconButton(onClick = { generator = true }, modifier = Modifier.size(36.dp)) {
-                            Icon(painterResource(R.drawable.ms_dice), contentDescription = stringResource(R.string.generate_password), tint = c.accent)
+                        if (draft.password.isNotEmpty()) {
+                            StrengthBar(PasswordStrength.estimateBits(draft.password))
+                            Spacer(Modifier.height(6.dp))
                         }
-                    }
-                    if (draft.password.isNotEmpty()) {
-                        StrengthBar(PasswordStrength.estimateBits(draft.password))
-                        Spacer(Modifier.height(6.dp))
                     }
                 }
-            }
-            GroupedRow(2, 3) {
-                FormField(draft.url, { update(draft.copy(url = it)) }, stringResource(R.string.url), keyboard = KeyboardType.Uri)
+                GroupedRow(2, 3) {
+                    FormField(draft.url, { update(draft.copy(url = it)) }, stringResource(R.string.url), keyboard = KeyboardType.Uri)
+                }
             }
 
-            SectionHeader(stringResource(R.string.one_time_password))
-            val otp = draft.otp
-            if (otp == null) {
-                GroupedRow(0, 1, onClick = { otpSetup = true }) {
-                    Icon(painterResource(R.drawable.ms_add_circle_outline), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.otp_set_up), fontSize = 17.sp, color = c.accent)
-                }
-            } else {
-                GroupedRow(0, 2, onClick = { otpSetup = true }) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            listOf(otp.issuer, otp.account).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { stringResource(R.string.one_time_password) },
-                            fontSize = 17.sp,
-                            color = c.text,
-                        )
-                        Text(otpSummary(otp), fontSize = 13.sp, color = c.secondaryText)
+            if (showsOtp) {
+                SectionHeader(stringResource(R.string.one_time_password))
+                val otp = draft.otp
+                if (otp == null) {
+                    GroupedRow(0, 1, onClick = { otpSetup = true }) {
+                        Icon(painterResource(R.drawable.ms_add_circle_outline), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.otp_set_up), fontSize = 17.sp, color = c.accent)
                     }
-                    Chevron()
-                }
-                GroupedRow(1, 2, onClick = { update(draft.copy(otp = null)) }) {
-                    Icon(painterResource(R.drawable.ms_do_not_disturb_on), contentDescription = null, tint = c.red, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.otp_remove), fontSize = 17.sp, color = c.red)
+                } else {
+                    GroupedRow(0, 2, onClick = { otpSetup = true }) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                listOf(otp.issuer, otp.account).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { stringResource(R.string.one_time_password) },
+                                fontSize = 17.sp,
+                                color = c.text,
+                            )
+                            Text(otpSummary(otp), fontSize = 13.sp, color = c.secondaryText)
+                        }
+                        Chevron()
+                    }
+                    GroupedRow(1, 2, onClick = { update(draft.copy(otp = null)) }) {
+                        Icon(painterResource(R.drawable.ms_do_not_disturb_on), contentDescription = null, tint = c.red, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.otp_remove), fontSize = 17.sp, color = c.red)
+                    }
                 }
             }
 
@@ -301,17 +325,7 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 Text(stringResource(R.string.add_attachment), fontSize = 17.sp, color = c.accent)
             }
 
-            SectionHeader(stringResource(R.string.notes))
-            GroupedRow(0, 1) {
-                FormField(
-                    draft.notes,
-                    { update(draft.copy(notes = it)) },
-                    stringResource(R.string.notes),
-                    singleLine = false,
-                    capitalization = KeyboardCapitalization.Sentences,
-                    minHeight = 100.dp,
-                )
-            }
+            if (!note) NotesSection(draft.notes, isNote = false) { update(draft.copy(notes = it)) }
 
             SectionHeader(stringResource(R.string.tags))
             GroupedRow(0, 1) {
@@ -326,6 +340,15 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 }) {
                     Text(stringResource(R.string.expires_on), fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
                     Text(formatDate(draft.expiry), fontSize = 17.sp, color = c.accent)
+                }
+            }
+
+            if (note && entry == null && !SpecialFolder.NOTES.contains(group, db, notesName)) {
+                Spacer(Modifier.height(26.dp))
+                GroupedRow(0, 1) {
+                    Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.saved_in, SpecialFolder.NOTES.find(db, notesName)?.name ?: notesName), fontSize = 15.sp, color = c.secondaryText)
                 }
             }
 
@@ -391,4 +414,20 @@ private fun otpSummary(otp: OTPConfig): String = when (val k = otp.kind) {
     OTPConfig.Kind.Steam -> "Steam"
     is OTPConfig.Kind.Hotp -> stringResource(R.string.otp_summary_hotp, otp.digits, k.counter)
     OTPConfig.Kind.Totp -> stringResource(R.string.otp_summary_totp, otp.digits, otp.period)
+}
+
+/** "Notes" (or "Note" for a secure note, taller and first on the screen). */
+@Composable
+private fun NotesSection(notes: String, isNote: Boolean, onChange: (String) -> Unit) {
+    SectionHeader(stringResource(if (isNote) R.string.note else R.string.notes))
+    GroupedRow(0, 1) {
+        FormField(
+            notes,
+            onChange,
+            stringResource(if (isNote) R.string.note else R.string.notes),
+            singleLine = false,
+            capitalization = KeyboardCapitalization.Sentences,
+            minHeight = if (isNote) 220.dp else 100.dp,
+        )
+    }
 }

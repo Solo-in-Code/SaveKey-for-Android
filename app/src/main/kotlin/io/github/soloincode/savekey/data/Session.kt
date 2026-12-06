@@ -29,7 +29,11 @@ sealed interface Screen {
     data object ChangeMasterKey : Screen
 
     /** Edits the entry [uuid], or makes a new one in [group] when [uuid] is null. */
-    data class EditEntry(val uuid: UUID?, val group: UUID) : Screen
+    /** [note]: edited as a secure note (see SpecialFolder.NOTES); a new one goes in the Notes folder. */
+    data class EditEntry(val uuid: UUID?, val group: UUID, val note: Boolean = false) : Screen
+
+    /** Edits the card [uuid], or makes a new one in [group] (the Banking folder when null). */
+    data class EditCard(val uuid: UUID?, val group: UUID?) : Screen
 }
 
 /** A database just opened: what [Session] needs to show and save it. */

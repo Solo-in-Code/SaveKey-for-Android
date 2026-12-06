@@ -72,7 +72,7 @@ fun GroupNameDialog(title: String, initial: String, onDismiss: () -> Unit, onSav
 @Composable
 fun ConfirmDialog(
     title: String,
-    text: String,
+    text: String?,
     confirm: String,
     onDismiss: () -> Unit,
     confirmColor: Color? = null,
@@ -83,7 +83,7 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(text) },
+        text = text?.let { { Text(it) } },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = confirmColor ?: c.red) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel ?: stringResource(R.string.cancel), color = c.accent) } },
     )
