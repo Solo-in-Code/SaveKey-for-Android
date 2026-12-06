@@ -1,0 +1,8 @@
+First release of SaveKey for Android.
+
+• KeePass databases (KDBX 3.1 and 4.x): open, edit, create
+• AutoFill in apps and browsers, and saving new logins
+• Fingerprint and face unlock
+• One-time codes, payment cards and secure notes
+• Changes from other devices are merged
+• 9 languages

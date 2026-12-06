@@ -79,7 +79,8 @@ object PasswordGenerator {
 
     /** The EFF large word list (7,776 words), © Electronic Frontier Foundation, CC BY 3.0 US. */
     val wordList: List<String> by lazy {
-        PasswordGenerator::class.java.getResourceAsStream("eff_large_wordlist.txt")
+        // An absolute path: still found when the release build (R8) renames or moves classes.
+        PasswordGenerator::class.java.getResourceAsStream("/io/github/soloincode/savekey/core/eff_large_wordlist.txt")
             ?.bufferedReader(Charsets.UTF_8)?.use { r -> r.readLines().map { it.trim() }.filter { it.isNotEmpty() } }
             .orEmpty()
     }

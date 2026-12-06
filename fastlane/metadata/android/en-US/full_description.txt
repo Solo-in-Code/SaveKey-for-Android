@@ -1,0 +1,32 @@
+<p>SaveKey keeps your passwords in a standard KeePass database (KDBX 3.1 and 4.x) that you own: on your phone, or in a folder you sync yourself (Google Drive, Nextcloud, Syncthing…). It works with KeePass, KeePassXC, KeePassDX and SaveKey for iPhone.</p>
+
+<p><b>Fill in logins</b></p>
+<ul>
+<li>Android AutoFill in apps and browsers, with suggestions for the app or website you are on</li>
+<li>Offers to save new logins and changed passwords</li>
+<li>One-time codes (TOTP, HOTP, Steam), copied for you after filling</li>
+</ul>
+
+<p><b>Unlock quickly and safely</b></p>
+<ul>
+<li>Fingerprint unlock (or face, on phones with secure face unlock), protected by the phone's secure hardware</li>
+<li>Locks in the background after the time you choose</li>
+<li>The clipboard is cleared after copying; screenshots are blocked</li>
+</ul>
+
+<p><b>Everything in one place</b></p>
+<ul>
+<li>Entries, groups, icons, custom fields, attachments and history</li>
+<li>Payment cards and secure notes</li>
+<li>Password and passphrase generator</li>
+<li>Create databases with AES-256 or ChaCha20 and Argon2id, Argon2d or AES-KDF</li>
+<li>Changes made on another device are merged, not overwritten</li>
+</ul>
+
+<p><b>Private by design</b></p>
+<ul>
+<li>No internet permission, no account, no ads, no tracking</li>
+<li>Free software (GNU AGPL 3.0 or later), with reproducible builds: anyone can check that the app is built from the published source code</li>
+</ul>
+
+<p>Available in English, German, Spanish, French, Italian, Norwegian (Bokmål and Nynorsk) and Portuguese (Brazil and Portugal).</p>

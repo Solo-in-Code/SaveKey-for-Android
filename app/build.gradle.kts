@@ -15,12 +15,14 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        // The application ID is permanent once the app is on Google Play: confirm it before the first release.
+        // Permanent: Android, F-Droid and Google Play know SaveKey by this ID.
         applicationId = "io.github.soloincode.savekey"
         minSdk = 26 // Android 8.0, where Android's AutoFill framework starts
         targetSdk = 35
+        // Each release: raise both, add fastlane/metadata/android/en-US/changelogs/<versionCode>.txt,
+        // and tag the commit v<versionName> (see RELEASING.md).
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
 
         ndk {
             // Phones (64- and 32-bit ARM) and the x86_64 emulator.
@@ -52,7 +54,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            isMinifyEnabled = false
+            // R8 removes unused code and resources: a much smaller app. Its output is deterministic,
+            // so release builds stay reproducible.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Unsigned: the release workflow signs this exact file (see RELEASING.md).
             // No Git commit inside the APK, so a build from a source archive is the same as one from Git.
             vcsInfo.include = false
         }

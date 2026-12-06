@@ -1,0 +1,27 @@
+# SaveKey on F-Droid
+
+F-Droid builds every app from source on its own servers. SaveKey's builds are reproducible, so
+F-Droid can check that its build is identical to the APK on GitHub Releases. It then distributes
+**SaveKey's own signed APK**. This means:
+- people can switch between the GitHub and F-Droid versions without reinstalling;
+- updates come from both places.
+
+## What F-Droid uses from this repository
+
+- `fastlane/metadata/android/` — the app's title, descriptions, icon, changelogs and, later,
+  screenshots (`en-US/images/phoneScreenshots/1.png`, `2.png`…)
+- `fdroid/io.github.soloincode.savekey.yml` — how to build SaveKey. It goes in F-Droid's own
+  repository, fdroiddata.
+
+## Submitting SaveKey (once, after the first GitHub Release)
+
+1. Make a free account on [gitlab.com](https://gitlab.com) and fork
+   [fdroid/fdroiddata](https://gitlab.com/fdroid/fdroiddata).
+2. In your fork, add `metadata/io.github.soloincode.savekey.yml`: a copy of the file in this folder,
+   with `AllowedAPKSigningKeys` set to the signing certificate's SHA-256, in lower case and without
+   colons.
+3. Open a merge request to fdroiddata, titled "New app: SaveKey". F-Droid's checks build the app.
+   A reviewer may ask questions in the merge request.
+
+After it is merged, new versions appear on F-Droid automatically when a `v…` tag is pushed. This
+usually takes a few days, because F-Droid builds and checks each version first.
