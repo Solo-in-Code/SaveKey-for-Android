@@ -55,11 +55,14 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.SAVEKEY_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.SAVEKEY_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SAVEKEY_KEY_ALIAS }}
+          # Only for an older JKS key store whose key has its own password.
+          KEY_PASSWORD: ${{ secrets.SAVEKEY_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
             echo "::error::The signing secrets are not set (see RELEASING.md)."
             exit 1
           fi
+          export KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
           keystore="$RUNNER_TEMP/savekey-release.jks"
           echo "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           apksigner="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
@@ -70,7 +73,7 @@ jobs:
           # can compare it with their own build.
           "$apksigner" sign \
             --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
             --alignment-preserved \
             --out "out/SaveKey-${{ steps.version.outputs.name }}.apk" \

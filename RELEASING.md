@@ -41,6 +41,7 @@ fake updates.
    | `SAVEKEY_KEYSTORE_BASE64` | the key store file as Base64 |
    | `SAVEKEY_KEYSTORE_PASSWORD` | the password |
    | `SAVEKEY_KEY_ALIAS` | `savekey` |
+   | `SAVEKEY_KEY_PASSWORD` | only if the key has its own password (an older JKS key store); otherwise leave it out |
 
    **With the GitHub CLI** (Arch: `sudo pacman -S github-cli`, then `gh auth login`), from the folder
    with the key. Nothing is copied by hand, and the password is typed at a prompt:
