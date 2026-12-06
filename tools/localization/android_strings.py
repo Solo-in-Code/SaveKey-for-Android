@@ -335,3 +335,14 @@ A("security_footer",
   "Un costo di derivazione della chiave più alto rallenta gli attacchi a forza bruta, ma anche lo sblocco. Mantieni la memoria di Argon2 a 64 MiB o meno, così i telefoni con poca memoria e la compilazione automatica dell'app per iPhone possono ancora sbloccare il database.",
   "Um custo maior de derivação de chave deixa os ataques de força bruta mais lentos, mas também o desbloqueio. Mantenha a memória do Argon2 em 64 MiB ou menos para que celulares com pouca memória e o preenchimento automático do app para iPhone ainda consigam desbloquear o banco de dados.",
   "Um custo maior de derivação de chave torna os ataques de força bruta mais lentos, mas também o desbloqueio. Mantenha a memória do Argon2 em 64 MiB ou menos para que telemóveis com pouca memória e o preenchimento automático da app para iPhone ainda consigam desbloquear a base de dados.")
+
+# Payment cards
+A("card_images_footer",
+  "Fotos der Vorder- und Rückseite werden im Eintrag gespeichert, verschlüsselt mit dem Rest der Datenbank.",
+  "Las fotos del anverso y el reverso se guardan en la entrada, cifradas con el resto de la base de datos.",
+  "Les photos du recto et du verso sont conservées dans l'entrée, chiffrées avec le reste de la base.",
+  "Le foto del fronte e del retro restano nella voce, cifrate con il resto del database.",
+  "As fotos da frente e do verso ficam na entrada, criptografadas com o resto do banco de dados.",
+  "As fotos da frente e do verso ficam na entrada, encriptadas com o resto da base de dados.")
+A("take_photo", "Foto aufnehmen", "Hacer foto", "Prendre une photo", "Scatta foto", "Tirar foto", "Tirar fotografia")
+A("choose_photo", "Foto auswählen", "Elegir foto", "Choisir une photo", "Scegli foto", "Escolher foto", "Escolher fotografia")

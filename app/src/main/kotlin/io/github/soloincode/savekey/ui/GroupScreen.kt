@@ -18,12 +18,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,7 +49,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.soloincode.savekey.R
+import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.KPGroup
+import io.github.soloincode.savekey.core.SpecialFolder
 import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.Screen
 import io.github.soloincode.savekey.data.Session
@@ -83,6 +88,20 @@ fun GroupScreen(uuid: UUID) {
     val searching = query.isNotBlank()
     val results = remember(query, changes, entrySort) { if (searching) sortedEntries(db.search(query)) else emptyList() }
     val writable = Session.isWritable
+    // Cards go in the Banking folder and notes in the Notes folder, as on iPhone.
+    val bankingName = stringResource(R.string.group_banking)
+    val notesName = stringResource(R.string.notes)
+    val notesFolder = remember(changes) { SpecialFolder.NOTES.find(db, notesName) }
+    val isBanking = remember(group, changes) { SpecialFolder.BANKING.contains(group, db, bankingName) }
+    val isNotes = remember(group, changes) { SpecialFolder.NOTES.contains(group, db, notesName) }
+    fun inNotes(e: KPEntry): Boolean {
+        val folder = notesFolder ?: return false
+        val parent = e.parent ?: return false
+        return parent === folder || parent.isDescendantOf(folder)
+    }
+    val newEntry = { Session.push(Screen.EditEntry(null, group.uuid)) }
+    val newCard = { Session.push(Screen.EditCard(null, if (isBanking) group.uuid else null)) }
+    val newNote = { Session.push(Screen.EditEntry(null, group.uuid, note = true)) }
     var addMenu by remember { mutableStateOf(false) }
     var newGroup by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<KPGroup?>(null) }
@@ -112,14 +131,28 @@ fun GroupScreen(uuid: UUID) {
                         Box {
                             GlassButton(R.drawable.ms_add, stringResource(R.string.add)) { addMenu = true }
                             DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.new_entry)) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.ms_key_vertical), contentDescription = null) },
+                                @Composable
+                                fun item(label: Int, icon: Int, action: () -> Unit) = DropdownMenuItem(
+                                    text = { Text(stringResource(label)) },
+                                    leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
                                     onClick = {
                                         addMenu = false
-                                        Session.push(Screen.EditEntry(null, group.uuid))
+                                        action()
                                     },
                                 )
+                                when {
+                                    isNotes -> item(R.string.new_note, R.drawable.ms_sticky_note_2, newNote)
+                                    isBanking -> {
+                                        item(R.string.new_card, R.drawable.ms_credit_card, newCard)
+                                        item(R.string.new_entry, R.drawable.ms_key_vertical, newEntry)
+                                        item(R.string.new_note_in_notes, R.drawable.ms_sticky_note_2, newNote)
+                                    }
+                                    else -> {
+                                        item(R.string.new_entry, R.drawable.ms_key_vertical, newEntry)
+                                        item(R.string.new_card_in_banking, R.drawable.ms_credit_card, newCard)
+                                        item(R.string.new_note_in_notes, R.drawable.ms_sticky_note_2, newNote)
+                                    }
+                                }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.new_group)) },
                                     leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
@@ -156,9 +189,7 @@ fun GroupScreen(uuid: UUID) {
                         )
                     }
                     itemsIndexed(results, key = { _, e -> "r${e.uuid}/$changes" }) { i, e ->
-                        // Second line: username and where the entry is.
-                        val where = listOf(e.userName, e.path).filter { it.isNotEmpty() }.joinToString(" · ")
-                        EntryRow(e, db.meta.customIcon(e.customIconUUID), i, results.size, subtitle = where) {
+                        EntryRow(e, db.meta.customIcon(e.customIconUUID), i, results.size, isNote = inNotes(e), showPath = true) {
                             Session.push(Screen.Entry(e.uuid))
                         }
                     }
@@ -175,7 +206,15 @@ fun GroupScreen(uuid: UUID) {
                     }
                 }
                 if (groups.isEmpty() && entries.isEmpty()) {
-                    item { EmptyGroup(isBin) }
+                    item {
+                        EmptyGroup(
+                            isBin,
+                            isNotes,
+                            onNewNote = newNote.takeIf { writable && isNotes },
+                            onNewCard = newCard.takeIf { writable && isBanking },
+                            onNewEntry = newEntry.takeIf { writable && !isBin && !isNotes },
+                        )
+                    }
                 }
                 if (groups.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.groups)) }
@@ -228,7 +267,7 @@ fun GroupScreen(uuid: UUID) {
                 if (entries.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.entries)) }
                     itemsIndexed(entries, key = { _, e -> "e${e.uuid}/$changes" }) { i, e ->
-                        EntryRow(e, db.meta.customIcon(e.customIconUUID), i, entries.size) { Session.push(Screen.Entry(e.uuid)) }
+                        EntryRow(e, db.meta.customIcon(e.customIconUUID), i, entries.size, isNote = isNotes) { Session.push(Screen.Entry(e.uuid)) }
                     }
                 }
             }
@@ -340,8 +379,9 @@ fun SearchField(query: String, placeholder: String = stringResource(R.string.sea
     }
 }
 
+/** Shown in a group with nothing in it; in the Notes or Banking folder, with buttons to add one (as on iPhone). */
 @Composable
-private fun EmptyGroup(isRecycleBin: Boolean) {
+private fun EmptyGroup(isRecycleBin: Boolean, isNotes: Boolean, onNewNote: (() -> Unit)?, onNewCard: (() -> Unit)?, onNewEntry: (() -> Unit)?) {
     val c = SK.colors
     Column(
         Modifier.fillMaxWidth().padding(top = 120.dp),
@@ -349,16 +389,39 @@ private fun EmptyGroup(isRecycleBin: Boolean) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            painterResource(if (isRecycleBin) R.drawable.ms_delete else R.drawable.ms_inbox_outline),
+            painterResource(
+                when {
+                    isRecycleBin -> R.drawable.ms_delete
+                    isNotes -> R.drawable.ms_sticky_note_2
+                    else -> R.drawable.ms_inbox_outline
+                },
+            ),
             contentDescription = null,
             tint = c.tertiaryText,
             modifier = Modifier.size(40.dp),
         )
         Text(
-            stringResource(if (isRecycleBin) R.string.recycle_bin_is_empty else R.string.this_group_is_empty),
+            stringResource(
+                when {
+                    isRecycleBin -> R.string.recycle_bin_is_empty
+                    isNotes -> R.string.no_notes_yet
+                    else -> R.string.this_group_is_empty
+                },
+            ),
             fontSize = 17.sp,
             color = c.secondaryText,
         )
+        // Buttons only where the iPhone app shows them: in the Notes and Banking folders.
+        if (onNewNote != null || onNewCard != null) {
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                onNewNote?.let { Button(onClick = it, colors = ButtonDefaults.buttonColors(containerColor = c.accent)) { Text(stringResource(R.string.add_note)) } }
+                onNewCard?.let { Button(onClick = it, colors = ButtonDefaults.buttonColors(containerColor = c.accent)) { Text(stringResource(R.string.add_card)) } }
+                if (onNewCard != null && onNewEntry != null) {
+                    OutlinedButton(onClick = onNewEntry) { Text(stringResource(R.string.add_entry), color = c.accent) }
+                }
+            }
+        }
     }
 }
 

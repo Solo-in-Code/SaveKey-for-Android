@@ -105,7 +105,7 @@ private fun mimeType(name: String): String {
     return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
 }
 
-private fun openAttachment(context: Context, a: Attachment) {
+internal fun openAttachment(context: Context, a: Attachment) {
     val uri = TemporaryFiles.write(context, a.name, a.data)
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(uri, mimeType(a.name))
