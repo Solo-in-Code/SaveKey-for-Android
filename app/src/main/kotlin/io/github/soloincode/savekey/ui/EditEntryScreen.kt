@@ -203,7 +203,7 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
             val otp = draft.otp
             if (otp == null) {
                 GroupedRow(0, 1, onClick = { otpSetup = true }) {
-                    Icon(painterResource(R.drawable.ms_add_circle), contentDescription = null, tint = c.green, modifier = Modifier.size(22.dp))
+                    Icon(painterResource(R.drawable.ms_add_circle_outline), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.otp_set_up), fontSize = 17.sp, color = c.accent)
                 }
@@ -274,7 +274,7 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID) {
                 }
             }
             GroupedRow(fields.size, rows, onClick = { update(draft.withField()) }) {
-                Icon(painterResource(R.drawable.ms_add_circle), contentDescription = null, tint = c.green, modifier = Modifier.size(22.dp))
+                Icon(painterResource(R.drawable.ms_add_circle_outline), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(R.string.add_field), fontSize = 17.sp, color = c.accent)
             }

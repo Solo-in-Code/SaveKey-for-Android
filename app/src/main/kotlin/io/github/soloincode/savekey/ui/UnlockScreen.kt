@@ -419,7 +419,7 @@ private fun open(data: ByteArray, password: String, keyData: ByteArray?): Pair<D
 }
 
 /** The message for an unlock error; null for errors that are bugs (cancellation, …) and must propagate. */
-private fun describe(context: Context, e: Throwable): String? = when (e) {
+internal fun describe(context: Context, e: Throwable): String? = when (e) {
     is kotlinx.coroutines.CancellationException -> null
     is KdbxException -> e.message
     is OutOfMemoryError -> context.getString(R.string.out_of_memory)

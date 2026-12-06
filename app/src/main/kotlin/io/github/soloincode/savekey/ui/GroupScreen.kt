@@ -432,6 +432,11 @@ private fun MoreMenu(onEmptyBin: (() -> Unit)?, onRename: (() -> Unit)?, onChang
                 onClick = { pick(onGenerator) },
             )
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.database_settings)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ms_database), contentDescription = null) },
+                onClick = { pick { Session.push(Screen.DatabaseSettings) } },
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.app_settings)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ms_settings), contentDescription = null) },
                 onClick = { pick { Session.push(Screen.Settings) } },

@@ -52,6 +52,12 @@ object DatabaseSaver {
 
     private val scope = MainScope()
     private var knownHash: ByteArray? = null
+
+    /**
+     * The master key the file on disk has. It differs from [Session.key] after "Change master key"
+     * until the next save: the file must still be read with the old key to merge changes from elsewhere.
+     */
+    private var fileKey: CompositeKey? = null
     private var knownState: FileState? = null
     private var busy = false
     private var pending = false
@@ -59,8 +65,9 @@ object DatabaseSaver {
     private var ticks = 0
 
     /** After unlocking (hash of the file as read) or locking (null). */
-    fun reset(fileHash: ByteArray?) {
+    fun reset(fileHash: ByteArray?, key: CompositeKey?) {
         knownHash = fileHash
+        fileKey = key
         knownState = null
         state = SaveState.Idle
         pending = false
@@ -108,7 +115,8 @@ object DatabaseSaver {
         var expected = knownHash
         var merged = false
         if (!force) {
-            val look = withContext(Dispatchers.IO) { look(context, ref.uri, expected, key) }
+            val readKey = fileKey ?: key
+            val look = withContext(Dispatchers.IO) { look(context, ref.uri, expected, readKey) }
             if (Session.unlockId != unlockId) return Result.STOPPED
             when (look) {
                 is Look.Unchanged -> {}
@@ -139,6 +147,7 @@ object DatabaseSaver {
         return when (outcome) {
             is Outcome.Written -> {
                 knownHash = outcome.hash
+                fileKey = key
                 knownState = outcome.state
                 state = SaveState.Idle
                 if (merged) Toasts.show(context.getString(R.string.merged_changes))
@@ -210,7 +219,7 @@ object DatabaseSaver {
                 // Unknown date and size: read the content only every third check.
                 if (meta == null && ticks++ % 3 != 0) return@launch
                 if (meta != null && meta == knownState) return@launch
-                val look = withContext(Dispatchers.IO) { look(app, ref.uri, knownHash, key) }
+                val look = withContext(Dispatchers.IO) { look(app, ref.uri, knownHash, fileKey ?: key) }
                 if (Session.unlockId != unlockId || Session.database !== db) return@launch
                 when (look) {
                     is Look.Unchanged -> knownState = meta

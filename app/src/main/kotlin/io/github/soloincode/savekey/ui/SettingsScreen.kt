@@ -145,7 +145,7 @@ private const val COPYRIGHT = "© 2026 the SaveKey contributors"
 
 /** A row with the current choice; tapping it opens the list of choices (like an iOS menu picker). */
 @Composable
-private fun <T> PickerRow(label: String, index: Int, count: Int, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> PickerRow(label: String, index: Int, count: Int, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val c = SK.colors
     var open by remember { mutableStateOf(false) }
     Box {

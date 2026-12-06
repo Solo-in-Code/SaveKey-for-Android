@@ -10,7 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.soloincode.savekey.core.CompositeKey
 import io.github.soloincode.savekey.core.Database
+import io.github.soloincode.savekey.core.DatabaseSettings
 import io.github.soloincode.savekey.core.EntryDraft
+import io.github.soloincode.savekey.core.applySettings
+import io.github.soloincode.savekey.core.noteMasterKeyChanged
 import java.util.UUID
 
 /** The screens of the app. The back stack lives in [Session] so it survives screen rotation. */
@@ -21,6 +24,9 @@ sealed interface Screen {
     data class Entry(val uuid: UUID) : Screen
 
     data object Settings : Screen
+    data object NewDatabase : Screen
+    data object DatabaseSettings : Screen
+    data object ChangeMasterKey : Screen
 
     /** Edits the entry [uuid], or makes a new one in [group] when [uuid] is null. */
     data class EditEntry(val uuid: UUID?, val group: UUID) : Screen
@@ -94,7 +100,7 @@ object Session {
         unlockId++
         changes++
         drafts.clear()
-        DatabaseSaver.reset(unlocked.fileHash)
+        DatabaseSaver.reset(unlocked.fileHash, unlocked.key)
         backStack.clear()
         backStack.add(Screen.Databases)
         backStack.add(Screen.Group(unlocked.database.root.uuid))
@@ -104,6 +110,29 @@ object Session {
     fun commit(context: Context) {
         changes++
         if (isWritable) DatabaseSaver.save(context)
+    }
+
+    /**
+     * A new master key: saved at once. The file is still read with the old key until then, so
+     * changes saved elsewhere meanwhile are merged in first.
+     */
+    fun changeMasterKey(context: Context, newKey: CompositeKey) {
+        val db = database ?: return
+        key = newKey
+        db.noteMasterKeyChanged()
+        commit(context)
+    }
+
+    /** New encryption settings (Database settings): saved at once, which derives the key again. */
+    fun updateSettings(context: Context, settings: DatabaseSettings) {
+        val db = database ?: return
+        db.applySettings(settings)
+        commit(context)
+    }
+
+    /** The open database's entry in the list changed (e.g. its remembered key file). */
+    fun updateRef(updated: DatabaseRef) {
+        if (ref?.uri == updated.uri) ref = updated
     }
 
     /** The database changed without an edit here (merged from elsewhere): redraw, don't save. */
@@ -121,7 +150,7 @@ object Session {
         key = null
         unlockId++
         drafts.clear()
-        DatabaseSaver.reset(null)
+        DatabaseSaver.reset(null, null)
         TemporaryFiles.clear(context)
         backStack.clear()
         backStack.add(Screen.Databases)
