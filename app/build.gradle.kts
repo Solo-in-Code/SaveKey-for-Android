@@ -10,6 +10,9 @@ plugins {
 android {
     namespace = "io.github.soloincode.savekey"
     compileSdk = 35
+    // Pinned so that everyone who builds SaveKey gets the same app (see REPRODUCIBLE_BUILDS.md).
+    buildToolsVersion = "35.0.0"
+    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         // The application ID is permanent once the app is on Google Play: confirm it before the first release.
@@ -29,6 +32,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 
@@ -49,7 +53,16 @@ android {
         }
         release {
             isMinifyEnabled = false
+            // No Git commit inside the APK, so a build from a source archive is the same as one from Git.
+            vcsInfo.include = false
         }
+    }
+
+    // Reproducible builds: no Google-encrypted dependency list in the APK's signing block
+    // (nobody else could check it; F-Droid asks for the same).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

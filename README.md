@@ -43,6 +43,10 @@ Open the folder in Android Studio, or from a terminal:
 
 Every push runs both on GitHub Actions; the debug APK is attached to each run.
 
+SaveKey builds are **reproducible**: building the release app from this source gives exactly the
+published app, byte for byte. See [REPRODUCIBLE_BUILDS.md](REPRODUCIBLE_BUILDS.md) to build it
+yourself and check a published APK.
+
 ## Keeping in step with the iPhone app
 
 These files were copied from [SaveKey](https://github.com/Solo-in-Code/SaveKey-for-Iphone) at commit `23ae4e4`:

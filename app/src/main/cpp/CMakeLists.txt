@@ -16,4 +16,10 @@ add_library(savekey_argon2 SHARED
 target_include_directories(savekey_argon2 PRIVATE argon2/include argon2/src)
 # JNIEXPORT keeps the bridge function visible; everything else stays internal.
 target_compile_options(savekey_argon2 PRIVATE -O3 -fvisibility=hidden)
+# Reproducible builds: the library must not depend on the folder SaveKey is built in. Paths in
+# debug information are made relative, and there is no build ID (a hash that includes them).
+target_compile_options(savekey_argon2 PRIVATE
+    "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=."
+    "-ffile-prefix-map=${CMAKE_BINARY_DIR}=build")
+target_link_options(savekey_argon2 PRIVATE "-Wl,--build-id=none")
 target_link_libraries(savekey_argon2 PRIVATE log)
