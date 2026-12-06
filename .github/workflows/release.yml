@@ -65,12 +65,14 @@ jobs:
           apksigner="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
           mkdir -p out
           cp app/build/outputs/apk/release/app-release-unsigned.apk "out/SaveKey-${{ steps.version.outputs.name }}-unsigned.apk"
-          # v2 and v3 signatures only (SaveKey needs Android 8+): the signature is a block added to
-          # the unsigned APK, nothing else changes, so anyone can compare it with their own build.
+          # v2 and v3 signatures only (SaveKey needs Android 8+), and the build's own alignment kept:
+          # the signature is a block added to the unsigned APK and nothing else changes, so anyone
+          # can compare it with their own build.
           "$apksigner" sign \
             --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --alignment-preserved \
             --out "out/SaveKey-${{ steps.version.outputs.name }}.apk" \
             "out/SaveKey-${{ steps.version.outputs.name }}-unsigned.apk"
           rm -f "$keystore"
@@ -92,6 +94,8 @@ jobs:
           # The signed APK is the unsigned build plus the signature, as F-Droid will check.
           pip install --quiet apksigcopier
           PATH="$ANDROID_HOME/build-tools/$BUILD_TOOLS:$PATH" apksigcopier compare "$signed" --unsigned "$unsigned"
+          # Installable: uncompressed files aligned, native libraries on 16 KB pages.
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -P 16 4 "$signed"
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           echo "signed=$(sha256sum "$signed" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "unsigned=$(sha256sum "$unsigned" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

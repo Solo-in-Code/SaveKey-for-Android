@@ -58,10 +58,13 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" \
             --ks-key-alias throwaway --ks-pass pass:throwaway \
             --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+          --alignment-preserved \
             --out "$RUNNER_TEMP/signed.apk" app-release-unsigned.apk
           pip install --quiet apksigcopier
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH" # apksigcopier uses apksigner
           apksigcopier compare "$RUNNER_TEMP/signed.apk" --unsigned app-release-unsigned.apk
+          # Installable: uncompressed files aligned, native libraries on 16 KB pages.
+          zipalign -c -P 16 4 "$RUNNER_TEMP/signed.apk"
           echo "Signing adds only the signature block."
 
       - uses: actions/upload-artifact@v7
