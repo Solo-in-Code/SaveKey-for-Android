@@ -13,10 +13,12 @@ your password manager and an offline drive), and never put it in the repository.
 SaveKey can never be updated again under the same app ID. If someone else gets it, they can publish
 fake updates.
 
-1. **Make the key.** You need `keytool`, which comes with any JDK and with Android Studio. On a Mac
-   with Android Studio, it is in
-   `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool`. Use a long, random
-   password, and save it in your password manager.
+1. **Make the key.** You need `keytool`, which comes with every JDK:
+   - **Arch Linux:** `sudo pacman -S jdk17-openjdk`
+   - **Debian/Ubuntu:** `sudo apt install openjdk-17-jdk-headless`
+   - **Mac with Android Studio:** it's in `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool`
+
+   Use a long, random password, and save it in your password manager.
 
    ```
    keytool -genkeypair -v -keystore savekey-release.jks -alias savekey \
@@ -31,17 +33,27 @@ fake updates.
    keytool -list -v -keystore savekey-release.jks -alias savekey | grep SHA256
    ```
 
-3. **Give the key to GitHub.** Open the repository on GitHub → Settings → Secrets and variables →
-   Actions → New repository secret, and add three secrets:
+3. **Give the key to GitHub** as three repository secrets. GitHub keeps secrets encrypted. They are
+   only used by the release workflow, and never shown in logs.
 
    | Name | Value |
    |---|---|
-   | `SAVEKEY_KEYSTORE_BASE64` | the key store as Base64: `base64 -i savekey-release.jks` on a Mac (`base64 -w0 savekey-release.jks` on Linux) |
+   | `SAVEKEY_KEYSTORE_BASE64` | the key store file as Base64 |
    | `SAVEKEY_KEYSTORE_PASSWORD` | the password |
    | `SAVEKEY_KEY_ALIAS` | `savekey` |
 
-   GitHub keeps secrets encrypted. They are only used by the release workflow, and never shown in
-   logs.
+   **With the GitHub CLI** (Arch: `sudo pacman -S github-cli`, then `gh auth login`), from the folder
+   with the key. Nothing is copied by hand, and the password is typed at a prompt:
+
+   ```
+   base64 -w0 savekey-release.jks | gh secret set SAVEKEY_KEYSTORE_BASE64 -R Solo-in-Code/SaveKey-for-Android
+   gh secret set SAVEKEY_KEYSTORE_PASSWORD -R Solo-in-Code/SaveKey-for-Android
+   gh secret set SAVEKEY_KEY_ALIAS -R Solo-in-Code/SaveKey-for-Android --body savekey
+   ```
+
+   **Or on the website:** the repository → Settings → Secrets and variables → Actions → New
+   repository secret, three times. For the first one, paste the output of
+   `base64 -w0 savekey-release.jks` (on a Mac: `base64 -i savekey-release.jks`).
 
 4. **Publish the fingerprint:** put it in `.github/signing-certificate-sha256.txt`, in the README
    and in REPRODUCIBLE_BUILDS.md. From then on, the release workflow refuses to publish an APK
