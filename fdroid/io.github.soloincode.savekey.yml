@@ -1,6 +1,7 @@
 AntiFeatures:
   NonFreeAssets:
-    en-US: The SaveKey logo and lettering are not under a free licence (all rights reserved).
+    en-US: The SaveKey logo and lettering are not under a free licence (all rights
+      reserved).
 Categories:
   - Password & 2FA
 License: AGPL-3.0-or-later
@@ -13,7 +14,8 @@ AutoName: SaveKey
 
 RepoType: git
 Repo: https://github.com/Solo-in-Code/SaveKey-for-Android.git
-Binaries: https://github.com/Solo-in-Code/SaveKey-for-Android/releases/download/v%v/SaveKey-%v.apk
+Binaries: 
+  https://github.com/Solo-in-Code/SaveKey-for-Android/releases/download/v%v/SaveKey-%v.apk
 
 Builds:
   - versionName: 1.0.0
