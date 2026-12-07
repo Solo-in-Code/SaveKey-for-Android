@@ -11,7 +11,8 @@ F-Droid can check that its build is identical to the APK on GitHub Releases. It 
 - `fastlane/metadata/android/` — the app's title, descriptions, icon, changelogs and, later,
   screenshots (`en-US/images/phoneScreenshots/1.png`, `2.png`…)
 - `fdroid/io.github.soloincode.savekey.yml` — how to build SaveKey. It goes in F-Droid's own
-  repository, fdroiddata.
+  repository, fdroiddata. Copy it unchanged: F-Droid's checks expect this exact layout, with no
+  comments.
 
 ## Submitting SaveKey (once, after the first GitHub Release)
 
@@ -22,6 +23,11 @@ F-Droid can check that its build is identical to the APK on GitHub Releases. It 
    label for the logo.
 3. Open a merge request to fdroiddata, titled "New app: SaveKey". F-Droid's checks build the app.
    A reviewer may ask questions in the merge request.
+
+GitLab runs those checks (CI pipelines) only for accounts that have verified their identity. Without
+that, a pipeline fails at once with "yaml invalid" and 0 jobs; this has nothing to do with the file.
+Verify your account on GitLab (by phone number or card; there's no charge), then run the pipeline
+again from Build → Pipelines → Run pipeline.
 
 After it is merged, new versions appear on F-Droid automatically when a `v…` tag is pushed. This
 usually takes a few days, because F-Droid builds and checks each version first.
