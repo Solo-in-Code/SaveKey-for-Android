@@ -26,7 +26,7 @@ APKs must have the same SHA-256.
 
 You need:
 
-- **JDK 17** (for example [Eclipse Temurin 17](https://adoptium.net/temurin/releases/?version=17))
+- **JDK 17 or 21** (for example [Eclipse Temurin](https://adoptium.net/temurin/releases/)); both give the same app
 - the **Android SDK** command-line tools, with the licences accepted
   (`sdkmanager --licenses`). Gradle downloads the exact versions it needs: build tools 35.0.0,
   NDK 27.0.12077973 and CMake 3.22.1.

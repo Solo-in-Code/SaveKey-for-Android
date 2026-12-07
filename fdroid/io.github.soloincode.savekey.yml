@@ -22,10 +22,6 @@ Builds:
     versionCode: 1
     commit: a6f2f108a3308accdfde658971e97ae38611baf7
     subdir: app
-    sudo:
-      - apt-get update
-      - apt-get install -y openjdk-17-jdk-headless
-      - update-alternatives --auto java
     gradle:
       - yes
     ndk: 27.0.12077973
