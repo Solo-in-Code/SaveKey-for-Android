@@ -26,8 +26,9 @@ F-Droid can check that its build is identical to the APK on GitHub Releases. It 
 
 GitLab runs CI pipelines only for accounts that have verified their identity. Without that, a
 pipeline in your fork fails at once with "yaml invalid" and 0 jobs; this has nothing to do with the
-file. F-Droid asks you **not** to verify (no phone number or card): leave a note in the merge request
-instead, and F-Droid's maintainers start the checks on their runners.
+file. Either verify your account with a phone number (then the checks run in your fork), or, as
+F-Droid suggests if you'd rather not, leave a note in the merge request and F-Droid's maintainers
+start the checks themselves.
 
 Before merging, F-Droid also wants:
 - `commit:` to be the tag's full commit hash, not the tag name;
