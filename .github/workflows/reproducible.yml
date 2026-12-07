@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Builds the release app twice, on two different Ubuntu versions and in two different folders, and
+# Builds the release app twice, on two Ubuntu versions, with JDK 17 and 21, in two folders, and
 # checks that both APKs are byte for byte the same: anyone who builds SaveKey from this source gets
 # exactly the app that is published (see REPRODUCIBLE_BUILDS.md).
 name: Reproducible build
@@ -13,14 +13,17 @@ permissions:
 
 jobs:
   build:
-    name: Release build (${{ matrix.os }}, ${{ matrix.where }})
+    name: Release build (${{ matrix.os }}, JDK ${{ matrix.java }}, ${{ matrix.where }})
     strategy:
       matrix:
         include:
           - os: ubuntu-24.04
+            java: 17
             where: checkout folder
             dir: ""
+          # F-Droid's build server uses JDK 21: the APK must not depend on the JDK.
           - os: ubuntu-22.04
+            java: 21
             where: another folder
             dir: /tmp/somewhere/else/savekey
     runs-on: ${{ matrix.os }}
@@ -30,7 +33,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
+          java-version: ${{ matrix.java }}
 
       - name: Check the Gradle wrapper
         uses: gradle/actions/wrapper-validation@v6

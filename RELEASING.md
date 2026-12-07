@@ -78,4 +78,6 @@ The workflow checks that the tag matches `versionName`, then:
 - publishes the GitHub Release with `SaveKey-<version>.apk`, the unsigned APK, the SHA-256 values
   and the certificate fingerprint
 
-F-Droid notices the new tag by itself (see [fdroid/README.md](fdroid/README.md)).
+F-Droid notices the new tag by itself (see [fdroid/README.md](fdroid/README.md)). When you update
+`fdroid/io.github.soloincode.savekey.yml` here, `commit:` is the tag's full commit hash
+(`git rev-parse v1.0.1^{commit}`).
