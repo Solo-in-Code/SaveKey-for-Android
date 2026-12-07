@@ -47,6 +47,12 @@ SaveKey builds are **reproducible**: building the release app from this source g
 published app, byte for byte. See [REPRODUCIBLE_BUILDS.md](REPRODUCIBLE_BUILDS.md) to build it
 yourself and check a published APK.
 
+Releases are signed with this certificate (SHA-256):
+
+```
+99:EE:F6:EE:F4:20:A8:84:20:EF:5C:8A:55:4D:D1:8A:C7:12:45:D9:55:4F:80:C0:B1:C1:EC:50:BB:AD:53:AB
+```
+
 ## Keeping in step with the iPhone app
 
 These files were copied from [SaveKey](https://github.com/Solo-in-Code/SaveKey-for-Iphone) at commit `23ae4e4`:

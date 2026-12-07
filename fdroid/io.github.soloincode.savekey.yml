@@ -3,6 +3,9 @@
 # https://gitlab.com/fdroid/fdroiddata with the merge request that adds SaveKey (see fdroid/README.md).
 # F-Droid builds SaveKey from source, checks that its build is identical to the APK published on
 # GitHub (reproducible builds), and then distributes that APK, signed with SaveKey's own key.
+AntiFeatures:
+  NonFreeAssets:
+    en-US: The SaveKey logo and lettering are not under a free licence (all rights reserved).
 Categories:
   - Password & 2FA
 License: AGPL-3.0-or-later
@@ -30,8 +33,8 @@ Builds:
       - yes
     ndk: 27.0.12077973
 
-# The SHA-256 of SaveKey's signing certificate, lower case without colons (filled in at the first release).
-AllowedAPKSigningKeys: SIGNING_CERTIFICATE_SHA256
+# The SHA-256 of SaveKey's signing certificate, lower case without colons.
+AllowedAPKSigningKeys: 99eef6eef420a88420ef5c8a554dd18ac71245d9554f80c0b1c1ec50bbad53ab
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags

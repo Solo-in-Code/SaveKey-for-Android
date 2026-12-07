@@ -16,7 +16,11 @@ APKs must have the same SHA-256.
   signing key, and it is what lets Android install an update over the previous version. The
   published APK is the unsigned APK plus a signature block, nothing else.
 - **The signing certificate fingerprint** (SHA-256) tells you the APK was signed by SaveKey's key.
-  It will be listed here and in every release once the first release is published.
+  It is also listed in every release:
+
+  ```
+  99:EE:F6:EE:F4:20:A8:84:20:EF:5C:8A:55:4D:D1:8A:C7:12:45:D9:55:4F:80:C0:B1:C1:EC:50:BB:AD:53:AB
+  ```
 
 ## Build it yourself
 
@@ -32,7 +36,7 @@ You need:
 ```
 git clone https://github.com/Solo-in-Code/SaveKey-for-Android.git
 cd SaveKey-for-Android
-git checkout v0.1.0          # the version you want to check
+git checkout v1.0.0          # the version you want to check
 ./gradlew --no-daemon --no-build-cache :app:assembleRelease
 sha256sum app/build/outputs/apk/release/app-release-unsigned.apk
 ```
@@ -50,7 +54,7 @@ signature from the published APK onto your build and checks that the result is i
 
 ```
 pip install apksigcopier
-apksigcopier compare SaveKey-0.1.0.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk \
+apksigcopier compare SaveKey-1.0.0.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk \
   && echo "Same app"
 ```
 
@@ -58,7 +62,7 @@ To check who signed it, compare the certificate's SHA-256 with the fingerprint l
 release:
 
 ```
-apksigner verify --print-certs SaveKey-0.1.0.apk     # from the Android SDK build tools
+apksigner verify --print-certs SaveKey-1.0.0.apk     # from the Android SDK build tools
 ```
 
 ## What keeps the build reproducible
