@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# F-Droid build metadata for SaveKey. A copy goes in metadata/ of
+# https://gitlab.com/fdroid/fdroiddata with the merge request that adds SaveKey (see fdroid/README.md).
+# F-Droid builds SaveKey from source, checks that its build is identical to the APK published on
+# GitHub (reproducible builds), and then distributes that APK, signed with SaveKey's own key.
+AntiFeatures:
+  NonFreeAssets:
+    en-US: The SaveKey logo and lettering are not under a free licence (all rights reserved).
+Categories:
+  - Password & 2FA
+License: AGPL-3.0-or-later
+AuthorName: Solo-in-Code
+SourceCode: https://github.com/Solo-in-Code/SaveKey-for-Android
+IssueTracker: https://github.com/Solo-in-Code/SaveKey-for-Android/issues
+Changelog: https://github.com/Solo-in-Code/SaveKey-for-Android/releases
+
+AutoName: SaveKey
+
+RepoType: git
+Repo: https://github.com/Solo-in-Code/SaveKey-for-Android.git
+Binaries: https://github.com/Solo-in-Code/SaveKey-for-Android/releases/download/v%v/SaveKey-%v.apk
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-17-jdk-headless
+      - update-alternatives --auto java
+    gradle:
+      - yes
+    ndk: 27.0.12077973
+
+# The SHA-256 of SaveKey's signing certificate, lower case without colons.
+AllowedAPKSigningKeys: 99eef6eef420a88420ef5c8a554dd18ac71245d9554f80c0b1c1ec50bbad53ab
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

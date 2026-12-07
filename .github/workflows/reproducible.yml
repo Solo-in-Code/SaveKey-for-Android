@@ -49,6 +49,34 @@ jobs:
           cd "$GITHUB_WORKSPACE/out"
           sha256sum app-release-unsigned.apk | tee app-release-unsigned.apk.sha256
 
+      - name: Release test APK, and a signing dry run
+        if: matrix.dir == ''
+        run: |
+          # Signed with the public test key (app/debug.keystore): installs over the test app, so
+          # the release build (with R8) can be tried before a release. It also checks that signing
+          # adds only the signature block, as the release workflow does with the private key.
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p "$RUNNER_TEMP/test"
+          "$tools/apksigner" sign --ks app/debug.keystore \
+            --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --alignment-preserved \
+            --out "$RUNNER_TEMP/test/SaveKey-release-test.apk" out/app-release-unsigned.apk
+          pip install --quiet apksigcopier
+          PATH="$tools:$PATH" apksigcopier compare "$RUNNER_TEMP/test/SaveKey-release-test.apk" --unsigned out/app-release-unsigned.apk
+          echo "Signing adds only the signature block."
+          # Installable: uncompressed files aligned, native libraries on 16 KB pages.
+          "$tools/zipalign" -c -P 16 4 "$RUNNER_TEMP/test/SaveKey-release-test.apk"
+          echo "Permissions:"
+          "$tools/aapt2" dump permissions out/app-release-unsigned.apk
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.dir == ''
+        with:
+          name: savekey-release-test-apk
+          path: ${{ runner.temp }}/test/SaveKey-release-test.apk
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
           name: release-unsigned-${{ matrix.os }}

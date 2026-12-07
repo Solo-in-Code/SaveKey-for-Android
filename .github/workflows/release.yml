@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Publishes a release when a tag like v1.0.0 is pushed (see RELEASING.md):
+# builds the unsigned release APK reproducibly, signs that exact file with SaveKey's key, checks it,
+# and creates the GitHub Release with the SHA-256 values and the signing certificate fingerprint.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # to create the release
+
+jobs:
+  release:
+    name: Build, sign and publish
+    runs-on: ubuntu-24.04
+    env:
+      BUILD_TOOLS: "35.0.0"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Check the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Version and changelog
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          name=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          code=$(sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
+          if [ "$tag" != "v$name" ]; then
+            echo "::error::Tag $tag does not match versionName $name in app/build.gradle.kts."
+            exit 1
+          fi
+          changelog="fastlane/metadata/android/en-US/changelogs/$code.txt"
+          if [ ! -s "$changelog" ]; then
+            echo "::error::$changelog is missing."
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "changelog=$changelog" >> "$GITHUB_OUTPUT"
+
+      - name: Build the unsigned release APK
+        run: ./gradlew --no-daemon --no-build-cache :app:assembleRelease
+
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SAVEKEY_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SAVEKEY_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SAVEKEY_KEY_ALIAS }}
+          # Only for an older JKS key store whose key has its own password.
+          KEY_PASSWORD: ${{ secrets.SAVEKEY_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::The signing secrets are not set (see RELEASING.md)."
+            exit 1
+          fi
+          export KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          keystore="$RUNNER_TEMP/savekey-release.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          apksigner="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "out/SaveKey-${{ steps.version.outputs.name }}-unsigned.apk"
+          # v2 and v3 signatures only (SaveKey needs Android 8+), and the build's own alignment kept:
+          # the signature is a block added to the unsigned APK and nothing else changes, so anyone
+          # can compare it with their own build.
+          "$apksigner" sign \
+            --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+            --alignment-preserved \
+            --out "out/SaveKey-${{ steps.version.outputs.name }}.apk" \
+            "out/SaveKey-${{ steps.version.outputs.name }}-unsigned.apk"
+          rm -f "$keystore"
+
+      - name: Check the signed APK
+        id: check
+        run: |
+          apksigner="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
+          signed="out/SaveKey-${{ steps.version.outputs.name }}.apk"
+          unsigned="out/SaveKey-${{ steps.version.outputs.name }}-unsigned.apk"
+          "$apksigner" verify --verbose --print-certs "$signed" | tee verify.txt
+          fingerprint=$(sed -n 's/.*certificate SHA-256 digest: //p' verify.txt | head -n1)
+          # Once the fingerprint is published, a release signed with any other key fails here.
+          expected=$(tr -d ' :\n' < .github/signing-certificate-sha256.txt 2>/dev/null | tr 'A-F' 'a-f')
+          if [ -n "$expected" ] && [ "$expected" != "$fingerprint" ]; then
+            echo "::error::Signed with an unexpected key: $fingerprint (expected $expected)."
+            exit 1
+          fi
+          # The signed APK is the unsigned build plus the signature, as F-Droid will check.
+          pip install --quiet apksigcopier
+          PATH="$ANDROID_HOME/build-tools/$BUILD_TOOLS:$PATH" apksigcopier compare "$signed" --unsigned "$unsigned"
+          # Installable: uncompressed files aligned, native libraries on 16 KB pages.
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -P 16 4 "$signed"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          echo "signed=$(sha256sum "$signed" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "unsigned=$(sha256sum "$unsigned" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          (cd out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="${{ steps.version.outputs.name }}"
+          fp="${{ steps.check.outputs.fingerprint }}"
+          # The fingerprint as apksigner and keytool show it (AA:BB:…).
+          fp_colons=$(echo "$fp" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          {
+            cat "${{ steps.version.outputs.changelog }}"
+            echo
+            echo "### Download"
+            echo
+            echo "**SaveKey-$name.apk** (Android 8 or newer)."
+            echo
+            echo "### Check it"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Signing certificate SHA-256 | \`$fp_colons\` |"
+            echo "| SaveKey-$name.apk SHA-256 | \`${{ steps.check.outputs.signed }}\` |"
+            echo "| Unsigned APK SHA-256 (reproducible) | \`${{ steps.check.outputs.unsigned }}\` |"
+            echo
+            echo "Build it yourself and compare: see [REPRODUCIBLE_BUILDS.md](https://github.com/${GITHUB_REPOSITORY}/blob/v$name/REPRODUCIBLE_BUILDS.md)."
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" \
+            "out/SaveKey-$name.apk" "out/SaveKey-$name-unsigned.apk" out/SHA256SUMS.txt \
+            --title "SaveKey $name" --notes-file notes.md --verify-tag
