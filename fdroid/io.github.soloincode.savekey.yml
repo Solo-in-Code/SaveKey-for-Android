@@ -18,7 +18,7 @@ Binaries: https://github.com/Solo-in-Code/SaveKey-for-Android/releases/download/
 Builds:
   - versionName: 1.0.0
     versionCode: 1
-    commit: v1.0.0
+    commit: a6f2f108a3308accdfde658971e97ae38611baf7
     subdir: app
     sudo:
       - apt-get update

@@ -24,10 +24,16 @@ F-Droid can check that its build is identical to the APK on GitHub Releases. It 
 3. Open a merge request to fdroiddata, titled "New app: SaveKey". F-Droid's checks build the app.
    A reviewer may ask questions in the merge request.
 
-GitLab runs those checks (CI pipelines) only for accounts that have verified their identity. Without
-that, a pipeline fails at once with "yaml invalid" and 0 jobs; this has nothing to do with the file.
-Verify your account on GitLab (by phone number or card; there's no charge), then run the pipeline
-again from Build → Pipelines → Run pipeline.
+GitLab runs CI pipelines only for accounts that have verified their identity. Without that, a
+pipeline in your fork fails at once with "yaml invalid" and 0 jobs; this has nothing to do with the
+file. F-Droid asks you **not** to verify (no phone number or card): leave a note in the merge request
+instead, and F-Droid's maintainers start the checks on their runners.
+
+Before merging, F-Droid also wants:
+- `commit:` to be the tag's full commit hash, not the tag name;
+- the source branch of your fork not to be protected, so maintainers can push fixes to it. Your fork's
+  `master` is protected by default: unprotect it in Settings → Repository → Protected branches, or
+  submit from another branch.
 
 After it is merged, new versions appear on F-Droid automatically when a `v…` tag is pushed. This
 usually takes a few days, because F-Droid builds and checks each version first.
