@@ -53,8 +53,12 @@ object Session {
     var key: CompositeKey? = null
         private set
 
-    /** False if Android gave SaveKey read-only access to the file: no editing then. */
+    /** False if Android gave SaveKey read-only access to the file, or it was opened read-only: no editing then. */
     var isWritable by mutableStateOf(false)
+        private set
+
+    /** Unlocked with "Open read-only": nothing is saved, and changes from elsewhere are shown as they are. */
+    var openedReadOnly by mutableStateOf(false)
         private set
 
     /** Goes up after every change, so screens showing the database draw it again. */
@@ -96,11 +100,12 @@ object Session {
         }
     }
 
-    fun unlocked(context: Context, ref: DatabaseRef, unlocked: Unlocked) {
+    fun unlocked(context: Context, ref: DatabaseRef, unlocked: Unlocked, readOnly: Boolean = ref.opensReadOnly) {
         this.ref = ref
         database = unlocked.database
         key = unlocked.key
-        isWritable = Files.isWritable(context, ref.uri)
+        openedReadOnly = readOnly
+        isWritable = !readOnly && DatabaseStore.isWritable(ref)
         unlockId++
         changes++
         drafts.clear()

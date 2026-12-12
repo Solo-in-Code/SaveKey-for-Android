@@ -21,6 +21,7 @@
 <li>Password and passphrase generator</li>
 <li>Create databases with AES-256 or ChaCha20 and Argon2id, Argon2d or AES-KDF</li>
 <li>Changes made on another device are merged, not overwritten</li>
+<li>Opens databases from synced folders (InLines, Syncthing, rclone…) and merges the conflict copies sync tools leave behind</li>
 </ul>
 
 <p><b>Private by design</b></p>

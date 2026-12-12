@@ -176,6 +176,7 @@ fun GroupScreen(uuid: UUID) {
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item { SaveBanner() }
+            if (isRoot) item { SyncBanners() }
             item { SearchField(query) { query = it } }
 
             if (searching) {
@@ -195,13 +196,17 @@ fun GroupScreen(uuid: UUID) {
                     }
                 }
             } else {
-                if (isRoot && !writable) {
+                if (isRoot && (!writable || Session.openedReadOnly)) {
                     item { Spacer(Modifier.height(8.dp)) }
                     item {
                         GroupedRow(0, 1) {
                             Icon(painterResource(R.drawable.ms_lock), contentDescription = null, tint = c.secondaryText, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.read_only_notice), fontSize = 13.sp, color = c.secondaryText)
+                            Text(
+                                stringResource(if (Session.openedReadOnly) R.string.opened_read_only else R.string.read_only_notice),
+                                fontSize = 13.sp,
+                                color = c.secondaryText,
+                            )
                         }
                     }
                 }

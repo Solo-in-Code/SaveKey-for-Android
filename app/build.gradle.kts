@@ -24,6 +24,9 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        // The app's name on the phone; test builds are called "SaveKey Test" (see buildTypes).
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+
         ndk {
             // Phones (64- and 32-bit ARM) and the x86_64 emulator.
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -52,6 +55,11 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            // Test builds are a separate app ("SaveKey Test"), so they install next to the released
+            // SaveKey, which is signed with another key and can't be replaced by them.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            manifestPlaceholders["appLabel"] = "SaveKey Test"
         }
         release {
             // R8 removes unused code and resources: a much smaller app. Its output is deterministic,

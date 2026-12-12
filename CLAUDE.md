@@ -72,4 +72,6 @@ to the one that asked (for example an engine change for Desktop is an issue here
 python3 tools/localization/make_android_strings.py --check
 ```
 
-Every push builds the debug APK on GitHub (Actions › CI › Artifacts › `savekey-debug-apk`).
+Every push builds the debug APK on GitHub (Actions › CI › Artifacts › `savekey-debug-apk`). It is
+"SaveKey Test" (`io.github.soloincode.savekey.debug`), a separate app that installs next to the
+released SaveKey.

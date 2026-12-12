@@ -346,3 +346,32 @@ A("card_images_footer",
   "As fotos da frente e do verso ficam na entrada, encriptadas com o resto da base de dados.")
 A("take_photo", "Foto aufnehmen", "Hacer foto", "Prendre une photo", "Scatta foto", "Tirar foto", "Tirar fotografia")
 A("choose_photo", "Foto auswählen", "Elegir foto", "Choisir une photo", "Scegli foto", "Escolher foto", "Escolher fotografia")
+
+# Synced folders and conflict copies: Android deletes the copy (no Recently Deleted) and has a file manager, not the Files app.
+A("conflict_copy_text",
+  "Ein Sync-Programm hat diese Kopie angelegt, weil die Datenbank gleichzeitig auf zwei Geräten geändert wurde. Führe sie zusammen, um die Änderungen von beiden zu behalten; die Kopie wird danach gelöscht.",
+  "Una herramienta de sincronización guardó esta copia porque la base de datos cambió en dos dispositivos a la vez. Combínala para conservar los cambios de ambos; después, la copia se elimina.",
+  "Un outil de synchronisation a conservé cette copie, car la base de données a été modifiée sur deux appareils en même temps. Fusionnez-la pour garder les modifications des deux ; la copie est ensuite supprimée.",
+  "Uno strumento di sincronizzazione ha conservato questa copia perché il database è stato modificato su due dispositivi contemporaneamente. Uniscila per mantenere le modifiche di entrambi; la copia viene poi eliminata.",
+  "Uma ferramenta de sincronização manteve esta cópia porque o banco de dados foi alterado em dois dispositivos ao mesmo tempo. Mescle-a para manter as alterações de ambos; depois, a cópia é apagada.",
+  "Uma ferramenta de sincronização guardou esta cópia porque a base de dados foi alterada em dois dispositivos ao mesmo tempo. Combine-a para manter as alterações de ambos; depois, a cópia é eliminada.")
+A("merge_other_key",
+  "„%1$s“ wurde mit einem anderen Passwort oder einer anderen Schlüsseldatei gespeichert, daher kann SaveKey sie nicht zusammenführen. Führe sie in KeePassXC zusammen oder lösche sie in deinem Dateimanager.",
+  "«%1$s» se guardó con otra contraseña u otro archivo de clave, así que SaveKey no puede combinarlo. Combínalo en KeePassXC o elimínalo en tu gestor de archivos.",
+  "« %1$s » a été enregistré avec un autre mot de passe ou un autre fichier clé : SaveKey ne peut donc pas le fusionner. Fusionnez-le dans KeePassXC ou supprimez-le dans votre gestionnaire de fichiers.",
+  "«%1$s» è stato salvato con una password o un file chiave diversi, quindi SaveKey non può unirlo. Uniscilo in KeePassXC oppure eliminalo nel tuo gestore file.",
+  "“%1$s” foi salvo com outra senha ou outro arquivo de chave, então o SaveKey não pode mesclá-lo. Mescle-o no KeePassXC ou apague-o no seu gerenciador de arquivos.",
+  "“%1$s” foi guardado com outra palavra-passe ou outro ficheiro de chave, por isso o SaveKey não o pode combinar. Combine-o no KeePassXC ou elimine-o no seu gestor de ficheiros.")
+A("merged_copy_deleted", "„%1$s“ zusammengeführt und gelöscht", "«%1$s» combinado y eliminado", "« %1$s » fusionné et supprimé",
+  "«%1$s» unito ed eliminato", "“%1$s” mesclado e apagado", "“%1$s” combinado e eliminado")
+A("merged_copy_delete_yourself", "„%1$s“ zusammengeführt. Lösche die Kopie in deinem Dateimanager.",
+  "«%1$s» combinado. Elimina la copia en tu gestor de archivos.", "« %1$s » fusionné. Supprimez la copie dans votre gestionnaire de fichiers.",
+  "«%1$s» unito. Elimina la copia nel tuo gestore file.", "“%1$s” mesclado. Apague a cópia no seu gerenciador de arquivos.",
+  "“%1$s” combinado. Elimine a cópia no seu gestor de ficheiros.")
+A("overwritten_text",
+  "Ein anderes Gerät oder Sync-Programm hat mehrmals eine Version der Datenbank ohne deine letzten Änderungen zurückgeschrieben. Deine Änderungen bleiben auf diesem Telefon erhalten, aber SaveKey speichert sie nicht mehr automatisch. Wenn du mit „rclone copy“ synchronisierst, verwende „rclone bisync“, damit Änderungen in beide Richtungen gehen.",
+  "Otro dispositivo o herramienta de sincronización ha vuelto a poner, más de una vez, una versión de la base de datos sin tus últimos cambios. Tus cambios se conservan en este teléfono, pero SaveKey ha dejado de guardarlos automáticamente. Si sincronizas con «rclone copy», usa «rclone bisync» para que los cambios vayan en ambos sentidos.",
+  "Un autre appareil ou outil de synchronisation a remis, plusieurs fois, une version de la base de données sans vos dernières modifications. Vos modifications sont conservées sur ce téléphone, mais SaveKey a cessé de les enregistrer automatiquement. Si vous synchronisez avec « rclone copy », utilisez « rclone bisync » pour que les modifications circulent dans les deux sens.",
+  "Un altro dispositivo o strumento di sincronizzazione ha ripristinato più volte una versione del database senza le tue ultime modifiche. Le modifiche restano su questo telefono, ma SaveKey ha smesso di salvarle automaticamente. Se sincronizzi con «rclone copy», usa «rclone bisync» così le modifiche vanno in entrambe le direzioni.",
+  "Outro dispositivo ou ferramenta de sincronização colocou de volta, mais de uma vez, uma versão do banco de dados sem suas últimas alterações. Suas alterações estão guardadas neste telefone, mas o SaveKey parou de salvá-las automaticamente. Se você sincroniza com “rclone copy”, use “rclone bisync” para que as alterações sigam nos dois sentidos.",
+  "Outro dispositivo ou ferramenta de sincronização repôs, mais de uma vez, uma versão da base de dados sem as suas últimas alterações. As alterações ficam guardadas neste telemóvel, mas o SaveKey deixou de as guardar automaticamente. Se sincroniza com “rclone copy”, use “rclone bisync” para que as alterações sigam nos dois sentidos.")
