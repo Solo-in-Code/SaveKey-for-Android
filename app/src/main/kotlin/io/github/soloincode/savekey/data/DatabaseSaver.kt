@@ -298,7 +298,7 @@ object DatabaseSaver {
         val ref = Session.ref ?: return
         // Not while saving or merging, after a stop the user must decide on, or under an open
         // editor (its changes are merged when it saves).
-        val editing = Session.current is Screen.EditEntry || Session.current is Screen.EditCard
+        val editing = Session.current.let { it is Screen.EditEntry || it is Screen.EditCard || it is Screen.EditGroup }
         if (busy || merging != null || state is SaveState.Conflict || state is SaveState.Overwritten || editing) return
         val unlockId = Session.unlockId
         busy = true

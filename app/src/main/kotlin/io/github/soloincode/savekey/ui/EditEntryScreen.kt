@@ -418,7 +418,7 @@ private fun otpSummary(otp: OTPConfig): String = when (val k = otp.kind) {
 
 /** "Notes" (or "Note" for a secure note, taller and first on the screen). */
 @Composable
-private fun NotesSection(notes: String, isNote: Boolean, onChange: (String) -> Unit) {
+internal fun NotesSection(notes: String, isNote: Boolean, onChange: (String) -> Unit) {
     SectionHeader(stringResource(if (isNote) R.string.note else R.string.notes))
     GroupedRow(0, 1) {
         FormField(

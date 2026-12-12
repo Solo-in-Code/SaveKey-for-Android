@@ -401,4 +401,17 @@
     <string name="overwritten_title">Endringene dine blir stadig overskrevet</string>
     <string name="overwritten_text">En annen enhet eller et synkroniseringsverktøy har mer enn én gang satt tilbake en versjon av databasen uten de siste endringene dine. Endringene beholdes på denne telefonen, men SaveKey sluttet å lagre dem automatisk. Hvis du synkroniserer med «rclone copy», bruker du «rclone bisync», så går endringene begge veier.</string>
     <string name="save_again">Lagre igjen</string>
+    <string name="previous_version">Forrige versjon</string>
+    <string name="restore">Gjenopprett</string>
+    <string name="restore_version_title">Gjenopprette denne versjonen?</string>
+    <string name="restore_version_text">Den nåværende versjonen tas vare på i historikken.</string>
+    <string name="version_restored">Versjonen er gjenopprettet</string>
+    <string name="duplicate">Dupliser</string>
+    <string name="copy_of">%1$s (kopi)</string>
+    <string name="entry_duplicated">Oppføringen er duplisert</string>
+    <string name="edit_group">Rediger gruppe</string>
+    <string name="include_in_search">Ta med i søk</string>
+    <string name="inherit">Arv</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nei</string>
 </resources>

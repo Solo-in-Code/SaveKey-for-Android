@@ -426,4 +426,19 @@
     <string name="overwritten_title">Your changes keep being overwritten</string>
     <string name="overwritten_text">Another device or sync tool put back a version of the database without your latest changes, more than once. Your changes are kept on this phone, but SaveKey stopped saving them automatically. If you sync with “rclone copy”, use “rclone bisync” so changes go both ways.</string>
     <string name="save_again">Save again</string>
+
+    <!-- Entry history, duplicating, editing groups (same wording as the iPhone app) -->
+    <string name="previous_version">Previous version</string>
+    <string name="restore">Restore</string>
+    <string name="restore_version_title">Restore this version?</string>
+    <string name="restore_version_text">The current version is kept in the history.</string>
+    <string name="version_restored">Version restored</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="copy_of">%1$s (copy)</string>
+    <string name="entry_duplicated">Entry duplicated</string>
+    <string name="edit_group">Edit group</string>
+    <string name="include_in_search">Include in search</string>
+    <string name="inherit">Inherit</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
 </resources>

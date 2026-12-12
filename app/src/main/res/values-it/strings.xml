@@ -401,4 +401,17 @@
     <string name="overwritten_title">Le tue modifiche continuano a essere sovrascritte</string>
     <string name="overwritten_text">Un altro dispositivo o strumento di sincronizzazione ha ripristinato più volte una versione del database senza le tue ultime modifiche. Le modifiche restano su questo telefono, ma SaveKey ha smesso di salvarle automaticamente. Se sincronizzi con «rclone copy», usa «rclone bisync» così le modifiche vanno in entrambe le direzioni.</string>
     <string name="save_again">Salva di nuovo</string>
+    <string name="previous_version">Versione precedente</string>
+    <string name="restore">Ripristina</string>
+    <string name="restore_version_title">Ripristinare questa versione?</string>
+    <string name="restore_version_text">La versione attuale viene conservata nella cronologia.</string>
+    <string name="version_restored">Versione ripristinata</string>
+    <string name="duplicate">Duplica</string>
+    <string name="copy_of">%1$s (copia)</string>
+    <string name="entry_duplicated">Voce duplicata</string>
+    <string name="edit_group">Modifica gruppo</string>
+    <string name="include_in_search">Includi nella ricerca</string>
+    <string name="inherit">Eredita</string>
+    <string name="yes">Sì</string>
+    <string name="no">No</string>
 </resources>
