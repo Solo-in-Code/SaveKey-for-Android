@@ -3,6 +3,7 @@ package io.github.soloincode.savekey.data
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,11 +13,13 @@ import io.github.soloincode.savekey.core.CompositeKey
 import io.github.soloincode.savekey.core.Database
 import io.github.soloincode.savekey.core.Kdbx
 import io.github.soloincode.savekey.core.KdbxException
+import io.github.soloincode.savekey.core.SyncConflictCopies
 import io.github.soloincode.savekey.core.adoptContent
 import io.github.soloincode.savekey.core.contentFingerprint
 import io.github.soloincode.savekey.core.merge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -30,7 +33,16 @@ sealed interface SaveState {
 
     /** The file was saved elsewhere with another master key: it can't be merged. Nothing was written. */
     data object Conflict : SaveState
+
+    /**
+     * Another device or sync tool put back a version without this phone's changes, twice in a row
+     * right after SaveKey saved (such as a one-way copy): saving back stopped until the user says so.
+     */
+    data object Overwritten : SaveState
 }
+
+/** A copy of the database that a sync tool left next to it, in a followed folder. */
+data class ConflictCopy(val name: String, val uri: Uri, val modified: Long?, val canDelete: Boolean)
 
 /**
  * Saves the open database after every change and follows changes saved elsewhere, as the iPhone
@@ -45,10 +57,27 @@ sealed interface SaveState {
  *   ([Kdbx.prepareSave]); only encryption runs in the background.
  * - Before writing, the current file is kept as a private backup; after writing, the file is read
  *   back and must match byte for byte, or the backup is written back.
+ * - A database that follows a folder is found by its name there each time; its conflict copies
+ *   (rclone, Syncthing, Dropbox, Nextcloud, InLines) are offered for merging.
  */
 object DatabaseSaver {
     var state by mutableStateOf<SaveState>(SaveState.Idle)
         private set
+
+    /** The file SaveKey opened was replaced by a new copy: choosing its folder lets SaveKey follow it. */
+    var needsFolder by mutableStateOf(false)
+        private set
+
+    /** Conflict copies next to the database (writable databases that follow a folder only). */
+    var conflictCopies by mutableStateOf<List<ConflictCopy>>(emptyList())
+        private set
+
+    /** The conflict copy being merged. */
+    var merging by mutableStateOf<String?>(null)
+        private set
+
+    /** Why the last conflict copy couldn't be merged. */
+    var mergeError by mutableStateOf<String?>(null)
 
     private val scope = MainScope()
     private var knownHash: ByteArray? = null
@@ -64,6 +93,11 @@ object DatabaseSaver {
     private var pendingForce = false
     private var ticks = 0
 
+    /** When SaveKey last wrote the file (elapsed time), and how often a version without its changes came back since. */
+    private var lastWrite: Long? = null
+    private var overwriteStrikes = 0
+    private val ignoredCopies = HashSet<String>()
+
     /** After unlocking (hash of the file as read) or locking (null). */
     fun reset(fileHash: ByteArray?, key: CompositeKey?) {
         knownHash = fileHash
@@ -72,6 +106,32 @@ object DatabaseSaver {
         state = SaveState.Idle
         pending = false
         pendingForce = false
+        needsFolder = false
+        conflictCopies = emptyList()
+        merging = null
+        mergeError = null
+        lastWrite = null
+        overwriteStrikes = 0
+        ignoredCopies.clear()
+    }
+
+    /** After "Save again" in the overwrite warning: save this version again. */
+    fun saveAgain(context: Context) {
+        overwriteStrikes = 0
+        if (state is SaveState.Overwritten) state = SaveState.Idle
+        save(context)
+    }
+
+    /** The open database follows its folder now (chosen after the file was replaced). */
+    fun folderChosen(context: Context) {
+        needsFolder = false
+        // A save that failed because the file was gone is tried again; otherwise look at the file.
+        if (state is SaveState.Failed) {
+            state = SaveState.Idle
+            save(context)
+        } else {
+            check(context)
+        }
     }
 
     // MARK: Saving
@@ -86,21 +146,26 @@ object DatabaseSaver {
         }
         busy = true
         scope.launch {
-            var f = force
-            var attempts = 0
             try {
-                while (true) {
-                    pending = false
-                    val result = saveOnce(app, f)
-                    f = pendingForce
-                    pendingForce = false
-                    // The file changed again between reading and writing: go round once more.
-                    if (result == Result.AGAIN && attempts++ < 3) continue
-                    if (result != Result.DONE || !pending) break
-                }
+                runSaves(app, force)
             } finally {
                 busy = false
             }
+        }
+    }
+
+    /** Saves until nothing is pending; the caller holds [busy]. True if the last save wrote the file. */
+    private suspend fun runSaves(context: Context, force: Boolean): Boolean {
+        var f = force
+        var attempts = 0
+        while (true) {
+            pending = false
+            val result = saveOnce(context, f)
+            f = pendingForce
+            pendingForce = false
+            // The file changed again between reading and writing: go round once more.
+            if (result == Result.AGAIN && attempts++ < 3) continue
+            if (result != Result.DONE || !pending) return result == Result.DONE
         }
     }
 
@@ -112,11 +177,18 @@ object DatabaseSaver {
         val ref = Session.ref ?: return Result.STOPPED
         val unlockId = Session.unlockId
         state = SaveState.Saving
+        val uri = try {
+            withContext(Dispatchers.IO) { DatabaseStore.resolve(ref) }
+        } catch (e: FileProblem) {
+            state = SaveState.Failed(e.describe(context))
+            return Result.STOPPED
+        }
+        if (Session.unlockId != unlockId) return Result.STOPPED
         var expected = knownHash
         var merged = false
         if (!force) {
             val readKey = fileKey ?: key
-            val look = withContext(Dispatchers.IO) { look(context, ref.uri, expected, readKey) }
+            val look = withContext(Dispatchers.IO) { look(context, uri, expected, readKey) }
             if (Session.unlockId != unlockId) return Result.STOPPED
             when (look) {
                 is Look.Unchanged -> {}
@@ -134,6 +206,11 @@ object DatabaseSaver {
                     state = SaveState.Failed(look.message)
                     return Result.STOPPED
                 }
+                Look.Missing -> {
+                    if (!ref.followsFolder) needsFolder = true
+                    state = SaveState.Failed(FileProblem.explain(java.io.FileNotFoundException(), ref)!!.describe(context))
+                    return Result.STOPPED
+                }
             }
         }
         val prepared = try {
@@ -142,13 +219,15 @@ object DatabaseSaver {
             state = SaveState.Failed(e.message ?: e.javaClass.simpleName)
             return Result.STOPPED
         }
-        val outcome = withContext(Dispatchers.IO) { write(context, ref.uri, prepared, expected, force) }
+        val outcome = withContext(Dispatchers.IO) { write(context, ref, uri, prepared, expected, force) }
         if (Session.unlockId != unlockId) return Result.STOPPED
         return when (outcome) {
             is Outcome.Written -> {
                 knownHash = outcome.hash
                 fileKey = key
                 knownState = outcome.state
+                lastWrite = SystemClock.elapsedRealtime()
+                needsFolder = false
                 state = SaveState.Idle
                 if (merged) Toasts.show(context.getString(R.string.merged_changes))
                 Result.DONE
@@ -159,6 +238,7 @@ object DatabaseSaver {
                 Result.AGAIN
             }
             is Outcome.Error -> {
+                if (outcome.missing && !ref.followsFolder) needsFolder = true
                 state = SaveState.Failed(outcome.message)
                 Result.STOPPED
             }
@@ -168,12 +248,19 @@ object DatabaseSaver {
     private sealed interface Outcome {
         class Written(val hash: ByteArray, val state: FileState?) : Outcome
         data object Changed : Outcome
-        class Error(val message: String) : Outcome
+        class Error(val message: String, val missing: Boolean = false) : Outcome
     }
 
-    private fun write(context: Context, uri: Uri, prepared: Kdbx.PreparedSave, expected: ByteArray?, force: Boolean): Outcome {
+    private fun write(context: Context, ref: DatabaseRef, uri: Uri, prepared: Kdbx.PreparedSave, expected: ByteArray?, force: Boolean): Outcome {
+        val current = try {
+            Files.readBytes(context, uri)
+        } catch (e: Exception) {
+            FileProblem.explain(e, ref)?.let { return Outcome.Error(it.describe(context), missing = true) }
+            return Outcome.Error(context.getString(R.string.file_unreachable))
+        } catch (_: OutOfMemoryError) {
+            return Outcome.Error(context.getString(R.string.out_of_memory))
+        }
         return try {
-            val current = Files.readBytes(context, uri)
             if (!force && expected != null && !sha256(current).contentEquals(expected)) return Outcome.Changed
             val data = prepared.bytes()
             backupFile(context, uri).writeBytes(current)
@@ -201,42 +288,69 @@ object DatabaseSaver {
 
     /**
      * Looks for a version saved elsewhere and merges it in (a file SaveKey can only read is shown
-     * as it is). Called every few seconds while a database is on screen, and when the app returns.
+     * as it is), then for conflict copies. Called every few seconds while a database is on screen,
+     * and when the app returns.
      */
     fun check(context: Context) {
         val app = context.applicationContext
         val db = Session.database ?: return
         val key = Session.key ?: return
         val ref = Session.ref ?: return
-        // Not while saving, after a stop the user must decide on, or under an open editor (its
-        // changes are merged when it saves).
-        if (busy || state is SaveState.Conflict || Session.current is Screen.EditEntry) return
+        // Not while saving or merging, after a stop the user must decide on, or under an open
+        // editor (its changes are merged when it saves).
+        val editing = Session.current is Screen.EditEntry || Session.current is Screen.EditCard
+        if (busy || merging != null || state is SaveState.Conflict || state is SaveState.Overwritten || editing) return
         val unlockId = Session.unlockId
         busy = true
         scope.launch {
             try {
-                val meta = withContext(Dispatchers.IO) { fileState(app, ref.uri) }
+                val uri: Uri
+                val meta: FileState?
+                val folder = ref.folderUri
+                if (folder != null) {
+                    // One look at the folder finds the file by its name, and its conflict copies.
+                    val items = withContext(Dispatchers.IO) { runCatching { Folders.list(app, folder) }.getOrNull() }
+                    if (Session.unlockId != unlockId) return@launch
+                    // The folder or the file can't be reached right now (still syncing?): try again next time.
+                    val item = items?.firstOrNull { it.name == ref.name } ?: return@launch
+                    showConflictCopies(ref, items)
+                    uri = item.uri
+                    meta = if (item.modified != null && item.size != null) FileState(item.modified, item.size) else null
+                } else {
+                    uri = ref.uri
+                    meta = withContext(Dispatchers.IO) { fileState(app, uri) }
+                }
                 // Unknown date and size: read the content only every third check.
                 if (meta == null && ticks++ % 3 != 0) return@launch
                 if (meta != null && meta == knownState) return@launch
-                val look = withContext(Dispatchers.IO) { look(app, ref.uri, knownHash, fileKey ?: key) }
+                val look = withContext(Dispatchers.IO) { look(app, uri, knownHash, fileKey ?: key) }
                 if (Session.unlockId != unlockId || Session.database !== db) return@launch
                 when (look) {
                     is Look.Unchanged -> knownState = meta
                     is Look.Changed -> {
-                        if (Session.isWritable) {
-                            db.merge(look.database, preferOtherSettingsOnTie = true)
-                            // This copy has changes the file lacks: save them.
-                            if (!db.contentFingerprint().contentEquals(look.database.contentFingerprint())) pending = true
-                        } else {
-                            db.adoptContent(look.database)
-                        }
                         knownHash = look.hash
                         knownState = meta
-                        Session.changed()
+                        if (Session.isWritable) {
+                            db.merge(look.database, preferOtherSettingsOnTie = true)
+                            Session.changed()
+                            if (db.contentFingerprint().contentEquals(look.database.contentFingerprint())) {
+                                overwriteStrikes = 0
+                            } else {
+                                // The new version lacks changes made here, so save the merged result. If
+                                // that keeps happening right after SaveKey saved, something overwrites the
+                                // file (such as a one-way copy): stop and warn, as on iPhone.
+                                val since = lastWrite?.let { SystemClock.elapsedRealtime() - it }
+                                overwriteStrikes = if (since != null && since < 120_000) overwriteStrikes + 1 else 0
+                                if (overwriteStrikes >= 2) state = SaveState.Overwritten else pending = true
+                            }
+                        } else {
+                            db.adoptContent(look.database)
+                            Session.changed()
+                        }
                     }
                     Look.OtherKey -> state = SaveState.Conflict
                     is Look.Failed -> {} // perhaps half-written by a sync app: try again next time
+                    Look.Missing -> if (!ref.followsFolder) needsFolder = true
                 }
             } finally {
                 busy = false
@@ -250,6 +364,9 @@ object DatabaseSaver {
         class Changed(val database: Database, val hash: ByteArray) : Look
         data object OtherKey : Look
         class Failed(val message: String) : Look
+
+        /** The file is gone (replaced, moved or renamed), or SaveKey lost its permission. */
+        data object Missing : Look
     }
 
     /** Reads the file; if it isn't the version last read or written, opens it. */
@@ -263,13 +380,98 @@ object DatabaseSaver {
             Look.OtherKey
         } catch (e: KdbxException) {
             Look.Failed(e.message ?: e.javaClass.simpleName)
+        } catch (_: java.io.FileNotFoundException) {
+            Look.Missing
+        } catch (_: IllegalArgumentException) {
+            Look.Missing
         } catch (_: SecurityException) {
-            Look.Failed(context.getString(R.string.file_unreachable))
+            Look.Missing
         } catch (_: java.io.IOException) {
             Look.Failed(context.getString(R.string.file_unreachable))
         } catch (_: OutOfMemoryError) {
             Look.Failed(context.getString(R.string.out_of_memory))
         }
+    }
+
+    // MARK: Conflict copies
+
+    private fun copyId(copy: ConflictCopy) = "${copy.name}:${copy.modified ?: 0}"
+
+    private fun showConflictCopies(ref: DatabaseRef, items: List<FolderItem>) {
+        val found = if (!Session.isWritable) emptyList() else items
+            .filter { SyncConflictCopies.isConflictCopy(it.name, ref.name) }
+            .map { ConflictCopy(it.name, it.uri, it.modified, it.canDelete) }
+            .filter { copyId(it) !in ignoredCopies }
+        if (found != conflictCopies) conflictCopies = found
+    }
+
+    /** Hides a conflict copy until the database is locked. */
+    fun ignore(copy: ConflictCopy) {
+        ignoredCopies.add(copyId(copy))
+        conflictCopies = conflictCopies - copy
+    }
+
+    /**
+     * Merges a conflict copy into the database (as KeePassXC merges), saves, and only then deletes
+     * the copy, when its folder's app allows it.
+     */
+    fun merge(context: Context, copy: ConflictCopy) {
+        val app = context.applicationContext
+        val db = Session.database ?: return
+        val key = Session.key ?: return
+        if (!Session.isWritable || merging != null) return
+        val unlockId = Session.unlockId
+        merging = copy.name
+        scope.launch {
+            try {
+                while (busy) delay(100)
+                if (Session.unlockId != unlockId) return@launch
+                busy = true
+                try {
+                    val other = try {
+                        withContext(Dispatchers.IO) { openCopy(app, copy, listOfNotNull(fileKey, key).distinct()) }
+                    } catch (_: KdbxException.InvalidCredentials) {
+                        mergeError = app.getString(R.string.merge_other_key, copy.name)
+                        return@launch
+                    } catch (e: KdbxException) {
+                        mergeError = e.message ?: e.javaClass.simpleName
+                        return@launch
+                    } catch (_: OutOfMemoryError) {
+                        mergeError = app.getString(R.string.out_of_memory)
+                        return@launch
+                    } catch (_: Exception) {
+                        mergeError = app.getString(R.string.file_unreachable)
+                        return@launch
+                    }
+                    if (Session.unlockId != unlockId || Session.database !== db) return@launch
+                    db.merge(other)
+                    Session.changed()
+                    // Keep the copy until the merged database is safely saved.
+                    if (!runSaves(app, false) || Session.unlockId != unlockId) return@launch
+                    val deleted = copy.canDelete && withContext(Dispatchers.IO) { Folders.delete(app, copy.uri) }
+                    ignoredCopies.add(copyId(copy))
+                    conflictCopies = conflictCopies - copy
+                    Toasts.show(app.getString(if (deleted) R.string.merged_copy_deleted else R.string.merged_copy_delete_yourself, copy.name))
+                } finally {
+                    busy = false
+                    if (pending) save(app)
+                }
+            } finally {
+                merging = null
+            }
+        }
+    }
+
+    /** Opens a conflict copy with the database's key (the old one too, right after "Change master key"). */
+    private fun openCopy(context: Context, copy: ConflictCopy, keys: List<CompositeKey>): Database {
+        val data = Files.readBytes(context, copy.uri)
+        for (k in keys) {
+            try {
+                return Kdbx.open(data, k)
+            } catch (_: KdbxException.InvalidCredentials) {
+            }
+        }
+        throw KdbxException.InvalidCredentials
     }
 
     /** The file's date and size, if its provider tells them. */

@@ -64,6 +64,7 @@ import io.github.soloincode.savekey.data.BiometricKeys
 import io.github.soloincode.savekey.data.DatabaseSaver
 import io.github.soloincode.savekey.data.DatabaseRef
 import io.github.soloincode.savekey.data.DatabaseStore
+import io.github.soloincode.savekey.data.FileProblem
 import io.github.soloincode.savekey.data.Files
 import io.github.soloincode.savekey.data.Session
 import io.github.soloincode.savekey.data.Unlocked
@@ -97,6 +98,15 @@ fun UnlockScreen(
     var keyFileName by remember { mutableStateOf(if (AppSettings.rememberKeyFiles) ref.keyFileName else null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // The file was replaced, moved or renamed: choosing its folder fixes it (as on iPhone).
+    var needsFolder by remember { mutableStateOf(false) }
+    val inApp = onUnlocked == null
+    // "Open read-only", remembered for each database (the app only; AutoFill uses the remembered choice).
+    var readOnly by rememberSaveable { mutableStateOf(ref.opensReadOnly) }
+    val chooseFolder = rememberFolderFlow(onFollowed = {
+        error = null
+        needsFolder = false
+    })
     val focus = remember { FocusRequester() }
     val canUnlock = !busy && (password.isNotEmpty() || keyFile != null)
     val dbKey = ref.uri.toString()
@@ -116,7 +126,17 @@ fun UnlockScreen(
     fun finish(updated: DatabaseRef, unlocked: Unlocked) {
         password = ""
         busy = false
-        if (onUnlocked != null) onUnlocked(updated, unlocked) else Session.unlocked(context, updated, unlocked)
+        if (onUnlocked != null) {
+            onUnlocked(updated, unlocked)
+        } else {
+            Session.unlocked(context, DatabaseStore.setOpensReadOnly(updated, readOnly), unlocked)
+        }
+    }
+
+    fun fail(e: Throwable) {
+        error = describe(context, e) ?: throw e
+        needsFolder = e is FileProblem
+        busy = false
     }
 
     fun forgetBiometricKey(message: String?) {
@@ -159,12 +179,13 @@ fun UnlockScreen(
         if (!canUnlock) return
         busy = true
         error = null
+        needsFolder = false
         val pw = password
         val keyUri = keyFile
         scope.launch {
             try {
                 val unlocked = withContext(Dispatchers.IO) {
-                    val data = Files.readBytes(context, ref.uri)
+                    val data = DatabaseStore.read(ref)
                     val keyData = keyUri?.let { Files.readBytes(context, it) }
                     val (db, key) = open(data, pw, keyData)
                     Unlocked(db, key, DatabaseSaver.sha256(data))
@@ -186,8 +207,7 @@ fun UnlockScreen(
                 }
                 finish(updated, unlocked)
             } catch (e: Throwable) {
-                error = describe(context, e) ?: throw e
-                busy = false
+                fail(e)
             }
         }
     }
@@ -195,6 +215,7 @@ fun UnlockScreen(
     fun unlockWithBiometrics() {
         if (busy) return
         error = null
+        needsFolder = false
         val cipher = try {
             BiometricKeys.decryptCipher(context, dbKey)
         } catch (_: BiometricKeys.Invalidated) {
@@ -232,7 +253,7 @@ fun UnlockScreen(
                             try {
                                 // fromRawKey copies the bytes, so wiping raw keeps the session's key intact.
                                 val key = CompositeKey.fromRawKey(raw)
-                                val data = Files.readBytes(context, ref.uri)
+                                val data = DatabaseStore.read(ref)
                                 Unlocked(Kdbx.open(data, key), key, DatabaseSaver.sha256(data))
                             } finally {
                                 raw.fill(0)
@@ -247,8 +268,7 @@ fun UnlockScreen(
                         forgetBiometricKey(context.getString(R.string.biometric_master_key_changed, bioName))
                         busy = false
                     } catch (e: Throwable) {
-                        error = describe(context, e) ?: throw e
-                        busy = false
+                        fail(e)
                     }
                 }
             }
@@ -343,6 +363,19 @@ fun UnlockScreen(
                 }
             }
 
+            if (inApp) {
+                Spacer(Modifier.height(24.dp))
+                GroupedRow(0, 1) {
+                    Text(stringResource(R.string.open_read_only), fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = readOnly,
+                        onCheckedChange = { readOnly = it },
+                        enabled = !busy,
+                        colors = SwitchDefaults.colors(checkedTrackColor = c.green, checkedThumbColor = Color.White, checkedBorderColor = c.green),
+                    )
+                }
+            }
+
             if (bioAvailable) {
                 Spacer(Modifier.height(24.dp))
                 GroupedRow(0, 1) {
@@ -359,10 +392,24 @@ fun UnlockScreen(
 
             error?.let { message ->
                 Spacer(Modifier.height(24.dp))
-                GroupedRow(0, 1) {
+                val rows = if (needsFolder) 2 else 1
+                GroupedRow(0, rows) {
                     Icon(painterResource(R.drawable.ms_warning), contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(message, fontSize = 17.sp, color = c.red, modifier = Modifier.weight(1f))
+                }
+                if (needsFolder) {
+                    if (inApp) {
+                        GroupedRow(1, 2, onClick = if (busy) null else ({ chooseFolder(ref) })) {
+                            Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(R.string.choose_folder), fontSize = 17.sp, color = c.accent)
+                        }
+                    } else {
+                        GroupedRow(1, 2) {
+                            Text(stringResource(R.string.open_savekey_to_choose_folder), fontSize = 15.sp, color = c.secondaryText)
+                        }
+                    }
                 }
             }
 
@@ -422,6 +469,7 @@ private fun open(data: ByteArray, password: String, keyData: ByteArray?): Pair<D
 internal fun describe(context: Context, e: Throwable): String? = when (e) {
     is kotlinx.coroutines.CancellationException -> null
     is KdbxException -> e.message
+    is FileProblem -> e.describe(context)
     is OutOfMemoryError -> context.getString(R.string.out_of_memory)
     is SecurityException, is java.io.IOException -> context.getString(R.string.file_unreachable)
     // Anything else (a damaged file the engine doesn't recognise) must not crash the app.

@@ -32,8 +32,9 @@ import io.github.soloincode.savekey.data.SaveState
 import io.github.soloincode.savekey.data.Session
 
 /**
- * Shown above the content when the last save failed, or when the file was saved elsewhere with
- * another master key (which can't be merged). Nothing is shown while saves succeed, as on iPhone.
+ * Shown above the content when the last save failed, when the file was saved elsewhere with
+ * another master key (which can't be merged), or when something keeps overwriting the file.
+ * Nothing is shown while saves succeed, as on iPhone.
  */
 @Composable
 fun SaveBanner() {
@@ -41,7 +42,7 @@ fun SaveBanner() {
     val c = SK.colors
     var confirm by remember { mutableStateOf(false) }
     val state = DatabaseSaver.state
-    if (state !is SaveState.Failed && state !is SaveState.Conflict) return
+    if (state !is SaveState.Failed && state !is SaveState.Conflict && state !is SaveState.Overwritten) return
 
     Spacer(Modifier.height(12.dp))
     GroupedRow(0, 1) {
@@ -50,19 +51,31 @@ fun SaveBanner() {
                 Icon(painterResource(R.drawable.ms_warning), contentDescription = null, tint = c.red, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    stringResource(if (state is SaveState.Conflict) R.string.not_saved_changed_elsewhere else R.string.not_saved),
+                    stringResource(
+                        when (state) {
+                            is SaveState.Conflict -> R.string.not_saved_changed_elsewhere
+                            is SaveState.Overwritten -> R.string.overwritten_title
+                            else -> R.string.not_saved
+                        },
+                    ),
                     fontSize = 16.sp,
                     color = c.text,
                 )
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                if (state is SaveState.Failed) state.message else stringResource(R.string.changed_elsewhere_text),
+                when (state) {
+                    is SaveState.Failed -> state.message
+                    is SaveState.Overwritten -> stringResource(R.string.overwritten_text)
+                    else -> stringResource(R.string.changed_elsewhere_text)
+                },
                 fontSize = 14.sp,
                 color = c.secondaryText,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                if (state is SaveState.Conflict) {
+                if (state is SaveState.Overwritten) {
+                    TextButton(onClick = { DatabaseSaver.saveAgain(context) }) { Text(stringResource(R.string.save_again), color = c.accent) }
+                } else if (state is SaveState.Conflict) {
                     TextButton(onClick = { Session.lock(context) }) { Text(stringResource(R.string.lock), color = c.accent) }
                     TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.keep_my_version), color = c.accent) }
                 } else {

@@ -83,6 +83,9 @@ fun DatabasesScreen() {
     }
     // KeePass files have no standard type, so every file is offered and checked after.
     val openDatabase = { picker.launch(arrayOf("*/*")) }
+    // "Open from a synced folder" (null) and "Follow in folder…" (a database), as on iPhone.
+    val folderFlow = rememberFolderFlow(onAdded = { Session.push(Screen.Unlock(it.uri.toString())) })
+    val openFromFolder = { folderFlow(null) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -108,6 +111,14 @@ fun DatabasesScreen() {
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.open_from_synced_folder)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ms_folder_managed_outline), contentDescription = null) },
+                                onClick = {
+                                    addMenu = false
+                                    openFromFolder()
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.new_database)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ms_database), contentDescription = null) },
                                 onClick = {
@@ -123,7 +134,7 @@ fun DatabasesScreen() {
     ) { padding ->
         val list = DatabaseStore.databases
         if (list.isEmpty()) {
-            EmptyDatabases(Modifier.padding(padding), openDatabase) { Session.push(Screen.NewDatabase) }
+            EmptyDatabases(Modifier.padding(padding), openDatabase, openFromFolder) { Session.push(Screen.NewDatabase) }
         } else {
             LazyColumn(Modifier.fillMaxSize().padding(padding)) {
                 item { Spacer(Modifier.height(16.dp)) }
@@ -133,10 +144,12 @@ fun DatabasesScreen() {
                         index = i,
                         count = list.size,
                         onOpen = { Session.push(Screen.Unlock(ref.uri.toString())) },
+                        onFollow = { folderFlow(ref) },
                         onRemove = { toRemove = ref },
                     )
                 }
                 item { SectionFooter(stringResource(R.string.databases_footer)) }
+                item { SectionFooter(stringResource(R.string.databases_footer_follow)) }
                 if (BuildConfig.DEBUG) item { ClipboardTestLog() }
                 item { Spacer(Modifier.height(32.dp)) }
             }
@@ -185,7 +198,7 @@ private fun ClipboardTestLog() {
 }
 
 @Composable
-private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit, onNew: () -> Unit) {
+private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit, onOpenFolder: () -> Unit, onNew: () -> Unit) {
     val c = SK.colors
     Column(
         modifier.fillMaxSize().padding(horizontal = 40.dp),
@@ -214,6 +227,11 @@ private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit, onNew: () -> 
             Text(stringResource(R.string.open_existing_database), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onOpenFolder, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+            Icon(painterResource(R.drawable.ms_folder_managed_outline), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.open_from_synced_folder), fontSize = 17.sp, color = c.accent)
+        }
         TextButton(onClick = onNew, modifier = Modifier.fillMaxWidth().height(50.dp)) {
             Text(stringResource(R.string.new_database), fontSize = 17.sp, color = c.accent)
         }
@@ -221,7 +239,7 @@ private fun EmptyDatabases(modifier: Modifier, onOpen: () -> Unit, onNew: () -> 
 }
 
 @Composable
-private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> Unit, onFollow: () -> Unit, onRemove: () -> Unit) {
     val c = SK.colors
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
@@ -242,6 +260,14 @@ private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> 
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (ref.followsFolder) {
+                Icon(painterResource(R.drawable.ms_folder_managed_outline), contentDescription = stringResource(R.string.follows_folder), tint = c.secondaryText, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            if (ref.opensReadOnly) {
+                Icon(painterResource(R.drawable.ms_edit_off), contentDescription = stringResource(R.string.opens_read_only), tint = c.secondaryText, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(6.dp))
+            }
             // As on iPhone: the fingerprint icon shows that fingerprint unlock is set up.
             if (BiometricKeys.hasKey(context, ref.uri.toString())) {
                 Icon(painterResource(R.drawable.ms_fingerprint), contentDescription = stringResource(R.string.unlock_with, BiometricKeys.name(context)), tint = c.secondaryText, modifier = Modifier.size(22.dp))
@@ -254,6 +280,14 @@ private fun DatabaseRow(ref: DatabaseRef, index: Int, count: Int, onOpen: () -> 
             Chevron()
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.follow_in_folder)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ms_folder_managed_outline), contentDescription = null) },
+                onClick = {
+                    menu = false
+                    onFollow()
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.remove_from_list), color = c.red) },
                 onClick = {

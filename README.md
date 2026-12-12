@@ -4,9 +4,11 @@
 the KeePass password manager for iPhone. It opens the same standard KeePass `.kdbx` files, so one
 database works on both phones and with KeePass, KeePassXC and KeePassDX on computers.
 
-> **Status: early development.** The KeePass engine reads KDBX 3.1, 4.0 and 4.1 and writes KDBX 4,
-> and passes every test database of the iPhone app. The app opens databases read-only: unlock with a
-> password and/or key file, browse groups, search, and copy usernames and passwords.
+Version 1.0.0 is on [GitHub Releases](https://github.com/Solo-in-Code/SaveKey-for-Android/releases).
+The KeePass engine reads KDBX 3.1, 4.0 and 4.1, writes KDBX 4, and passes every test database of
+the iPhone app. Databases that live in a synced folder (InLines, Syncthing, rclone, Nextcloud…) can
+be opened from that folder: SaveKey then finds the file by its name, and offers to merge the
+conflict copies that sync tools leave when two devices changed the database at the same time.
 
 Like the iPhone app, SaveKey has no accounts, no servers, no tracking and no ads.
 
