@@ -1,0 +1,75 @@
+# SaveKey for Android
+
+KeePass (KDBX) password manager for Android: Kotlin, Jetpack Compose and Material 3, minimum
+Android 8.0. Owns the KeePass engine (`core/`) that SaveKey for Desktop shares. Released: v1.0.0 on
+GitHub Releases; v1.1.0 next.
+
+## The SaveKey family
+
+Four projects by Solo-in-Code. All four repositories are public: any session can read the others
+with `git clone --depth 1 https://github.com/Solo-in-Code/<repo>` (writing to one needs that repo
+attached to the session with push access).
+
+| Project | Repository | What it is | Status |
+|---|---|---|---|
+| SaveKey for iPhone | [SaveKey-for-Iphone](https://github.com/Solo-in-Code/SaveKey-for-Iphone) | SwiftUI app. **The reference**: complete in every feature. | Released (v1.0.0, v1.1.0) |
+| SaveKey for Android | [SaveKey-for-Android](https://github.com/Solo-in-Code/SaveKey-for-Android) | This repository. Owns the shared engine (`core/`). | Released (v1.0.0; v1.1.0 next) |
+| SaveKey for Desktop | [SaveKey-for-Desktop](https://github.com/Solo-in-Code/SaveKey-for-Desktop) | Kotlin and Compose for Desktop, with this repository's engine. Linux first, then Windows and macOS. | Not released yet |
+| InLines | [InLines](https://github.com/Solo-in-Code/InLines) | Post-quantum, peer-to-peer sync of `.kdbx` files between your own devices (Rust core; Apple, Android, Linux, Windows apps). The SaveKey apps open the files it keeps in step. | Not finished yet |
+
+**Parity rule.** SaveKey for iPhone is the reference. Android and Desktop follow it: same features,
+same behaviour, same words, same database files. Anything one of them is missing, can't have on its
+platform, or has that is unique to it is recorded in
+[FEATURES.md](https://github.com/Solo-in-Code/SaveKey-for-Desktop/blob/main/FEATURES.md), the shared
+feature list (in SaveKey for Desktop for now; it moves to the iPhone repository once added there).
+This project keeps the Android column up to date, through a pull request in that file. When in
+doubt about how something should work, read the iPhone code (`Shared/`, `App/`,
+`Packages/KeePassCore/`).
+
+**Requests between projects** go as GitHub issues in the repository that has to act, linking back
+to the one that asked (for example an engine change for Desktop is an issue here).
+
+## The shared engine and texts
+
+- **Engine:** `core/` is plain Kotlin with no Android code; its tests run on any JVM. SaveKey for
+  Desktop copies it unchanged (its `tools/core-sync/`), so engine changes are made only here, stay
+  free of Android APIs, and pass the iPhone ↔ Android check (`tools/crosscheck/`, `crosscheck.yml`)
+  before Desktop takes them.
+- **Texts:** English in `app/src/main/res/values/strings.xml`, worded like the iPhone app. The other
+  languages are built by `python3 tools/localization/make_android_strings.py` from the iPhone app's
+  tables (`tools/localization/tables/`, keyed by English text), `android_strings.py` (Android-only
+  wording) and `android_nordic.py` (Norwegian, needed for every text). Never edit `values-*` by
+  hand. Languages: en, de, es, fr, it, nb, nn, pt-BR, pt-PT.
+- **Icons:** Material Symbols (`third_party/material-symbols/`), matched to the iPhone app's SF Symbols.
+
+## Working agreements
+
+- **Commits** only as `Solo-in-Code <327895949+Solo-in-Code@users.noreply.github.com>`, no
+  Co-Authored-By and no Claude-Session line. Pull request descriptions end with "Generated with
+  Claude Code".
+- **Merging** only when the owner says "merge it": local `--no-ff` merge as Solo-in-Code, message
+  "Merge pull request #N from Solo-in-Code/<branch>" with the PR title as the second paragraph,
+  check that the merged tree equals the PR head, push with `--force-with-lease`, then wait for every
+  workflow on main (CI, iPhone ↔ Android check, Reproducible build). A job that failed on a Maven
+  Central 429 is re-run once.
+- **Keys and secrets:** never ask for or handle private keys or their passwords. The owner creates
+  keys, sets secrets and pushes tags; only public fingerprints go into the repository
+  (`.github/signing-certificate-sha256.txt`).
+- **Licence:** AGPL-3.0-or-later; the SaveKey logo is all rights reserved (`branding/`), so F-Droid
+  lists the NonFreeAssets anti-feature.
+- **Reproducible builds,** checked in CI (`reproducible.yml`, see `REPRODUCIBLE_BUILDS.md`); a
+  release is the reproducible build plus the owner's signature (`RELEASING.md`).
+- **Decided:** no PIN unlock; no card scanning; website icons later.
+- **F-Droid:** the first request (fdroiddata !61110) was closed. Submit again from about March 2027
+  (3 months after the repository went public), with the whole merge request template filled in,
+  every checklist item answered, and screenshots.
+- The owner uses **Arch Linux**.
+
+## Building and checking
+
+```sh
+./gradlew :core:test :app:assembleDebug           # engine tests and the debug app
+python3 tools/localization/make_android_strings.py --check
+```
+
+Every push builds the debug APK on GitHub (Actions › CI › Artifacts › `savekey-debug-apk`).
