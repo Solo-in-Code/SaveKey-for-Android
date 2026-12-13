@@ -25,9 +25,11 @@ import io.github.soloincode.savekey.ui.ChangeMasterKeyScreen
 import io.github.soloincode.savekey.ui.DatabaseSettingsScreen
 import io.github.soloincode.savekey.ui.DatabasesScreen
 import io.github.soloincode.savekey.ui.EditEntryScreen
+import io.github.soloincode.savekey.ui.EditGroupScreen
 import io.github.soloincode.savekey.ui.EntryScreen
 import io.github.soloincode.savekey.ui.NewDatabaseScreen
 import io.github.soloincode.savekey.ui.GroupScreen
+import io.github.soloincode.savekey.ui.HistoryScreen
 import io.github.soloincode.savekey.ui.SamsungNoticeHost
 import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.SettingsScreen
@@ -94,6 +96,9 @@ private fun AppRoot() {
             is Screen.Entry -> EntryScreen(screen.uuid)
             is Screen.EditEntry -> EditEntryScreen(screen.uuid, screen.group, screen.note)
             is Screen.EditCard -> CardEditScreen(screen.uuid, screen.group)
+            is Screen.History -> HistoryScreen(screen.uuid)
+            is Screen.HistoryVersion -> EntryScreen(screen.uuid, version = screen.modified)
+            is Screen.EditGroup -> EditGroupScreen(screen.uuid, screen.parent)
             Screen.Settings -> SettingsScreen()
             Screen.NewDatabase -> NewDatabaseScreen()
             Screen.DatabaseSettings -> DatabaseSettingsScreen()

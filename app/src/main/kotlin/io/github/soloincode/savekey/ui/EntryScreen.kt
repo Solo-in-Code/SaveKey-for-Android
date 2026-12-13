@@ -69,22 +69,30 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
 
+/**
+ * An entry, card or note. With [version] (a modification time in seconds), one of its previous
+ * versions instead, read-only with "Restore", as on iPhone.
+ */
 @Composable
-fun EntryScreen(uuid: UUID) {
+fun EntryScreen(uuid: UUID, version: Long? = null) {
     val context = LocalContext.current
     val c = SK.colors
     val db = Session.database ?: return
     // Session.changes: read again after every edit.
     val changes = Session.changes
-    val entry = remember(db, uuid, changes) { db.entry(uuid) }
-    if (entry == null) {
-        LaunchedEffect(uuid) { Session.back(context) }
+    val owner = remember(db, uuid, changes) { db.entry(uuid) }
+    val entry = remember(owner, version, changes) {
+        if (version == null) owner else owner?.history?.firstOrNull { it.times.lastModification.epochSecond == version }
+    }
+    if (owner == null || entry == null) {
+        LaunchedEffect(uuid, version) { Session.back(context) }
         return
     }
+    val isHistory = version != null
     val notesName = stringResource(R.string.notes)
     // A payment card or a secure note is shown the way the iPhone app shows it.
     val card = remember(entry, changes) { PaymentCard.from(entry) }
-    val isNote = card == null && SpecialFolder.NOTES.contains(entry, db, notesName)
+    val isNote = card == null && SpecialFolder.NOTES.contains(owner, db, notesName)
     val untitled = stringResource(
         when {
             card != null -> R.string.card_word
@@ -97,12 +105,15 @@ fun EntryScreen(uuid: UUID) {
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
+    var restoring by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = c.background,
         topBar = {
-            InlineTitleBar(entry.title.ifEmpty { untitled }) {
-                if (writable) {
+            InlineTitleBar(if (isHistory) stringResource(R.string.previous_version) else entry.title.ifEmpty { untitled }) {
+                if (isHistory && writable) {
+                    GlassButton(R.drawable.ms_history, stringResource(R.string.restore)) { restoring = true }
+                } else if (writable) {
                     GlassButton(R.drawable.ms_edit, stringResource(R.string.edit)) {
                         if (card != null) {
                             Session.push(Screen.EditCard(entry.uuid, null))
@@ -123,6 +134,19 @@ fun EntryScreen(uuid: UUID) {
                                     },
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.duplicate)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ms_library_add), contentDescription = null) },
+                                onClick = {
+                                    menu = false
+                                    // As on iPhone: "Title (copy)" in the same group, without the history.
+                                    entry.parent?.let { parent ->
+                                        parent.add(entry.duplicate(context.getString(R.string.copy_of, entry.title)))
+                                        Session.commit(context)
+                                        Toasts.show(context.getString(R.string.entry_duplicated))
+                                    }
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.move)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
@@ -190,7 +214,7 @@ fun EntryScreen(uuid: UUID) {
                 OTPConfig.from(entry)?.let { otp ->
                     SectionHeader(stringResource(R.string.one_time_password))
                     GroupedRow(0, 1) {
-                        OtpCode(otp, onAdvance = if (writable) ({
+                        OtpCode(otp, onAdvance = if (writable && !isHistory) ({
                             // HOTP: the next code; the counter is saved, as on iPhone.
                             entry.backupToHistory(db.meta.historyMaxItems, db.meta.historyMaxSize)
                             otp.advanced().applyTo(entry)
@@ -227,12 +251,20 @@ fun EntryScreen(uuid: UUID) {
                     add(stringResource(R.string.created) to formatDate(entry.times.creation))
                     add(stringResource(R.string.modified) to formatDate(entry.times.lastModification))
                     if (entry.times.expires) add(stringResource(R.string.expires) to formatDate(entry.times.expiry))
-                    if (entry.history.isNotEmpty()) add(stringResource(R.string.history) to entry.history.size.toString())
                 }
+                val history = !isHistory && entry.history.isNotEmpty()
+                val rows = details.size + if (history) 1 else 0
                 details.forEachIndexed { i, (label, value) ->
-                    GroupedRow(i, details.size) {
+                    GroupedRow(i, rows) {
                         Text(label, fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
                         Text(value, fontSize = 17.sp, color = c.secondaryText)
+                    }
+                }
+                if (history) {
+                    GroupedRow(details.size, rows, onClick = { Session.push(Screen.History(entry.uuid)) }) {
+                        Text(stringResource(R.string.history), fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
+                        Text(entry.history.size.toString(), fontSize = 17.sp, color = c.secondaryText)
+                        Chevron()
                     }
                 }
                 Spacer(Modifier.height(40.dp))
@@ -253,6 +285,23 @@ fun EntryScreen(uuid: UUID) {
                 db.move(entry, target)
                 Session.commit(context)
             }
+        }
+    }
+    if (restoring) {
+        ConfirmDialog(
+            stringResource(R.string.restore_version_title),
+            stringResource(R.string.restore_version_text),
+            stringResource(R.string.restore),
+            onDismiss = { restoring = false },
+            confirmColor = c.accent,
+        ) {
+            restoring = false
+            // The current version goes into the history first, as on iPhone.
+            owner.backupToHistory(db.meta.historyMaxItems, db.meta.historyMaxSize)
+            owner.restore(from = entry)
+            Session.commit(context)
+            Session.pop()
+            Toasts.show(context.getString(R.string.version_restored))
         }
     }
     if (deleting) {

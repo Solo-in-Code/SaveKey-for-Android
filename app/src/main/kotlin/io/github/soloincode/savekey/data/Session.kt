@@ -34,6 +34,15 @@ sealed interface Screen {
 
     /** Edits the card [uuid], or makes a new one in [group] (the Banking folder when null). */
     data class EditCard(val uuid: UUID?, val group: UUID?) : Screen
+
+    /** The previous versions of the entry [uuid], newest first. */
+    data class History(val uuid: UUID) : Screen
+
+    /** One previous version of the entry [uuid], found by its modification time (seconds since 1970). */
+    data class HistoryVersion(val uuid: UUID, val modified: Long) : Screen
+
+    /** Edits the group [uuid] (name, icon, notes, search), or makes a new one in [parent] when [uuid] is null. */
+    data class EditGroup(val uuid: UUID?, val parent: UUID) : Screen
 }
 
 /** A database just opened: what [Session] needs to show and save it. */

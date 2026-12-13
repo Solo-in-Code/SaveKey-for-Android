@@ -494,3 +494,18 @@ N("overwritten_text",
   "En annen enhet eller et synkroniseringsverktøy har mer enn én gang satt tilbake en versjon av databasen uten de siste endringene dine. Endringene beholdes på denne telefonen, men SaveKey sluttet å lagre dem automatisk. Hvis du synkroniserer med «rclone copy», bruker du «rclone bisync», så går endringene begge veier.",
   "Ei anna eining eller eit synkroniseringsverktøy har meir enn éin gong sett tilbake ein versjon av databasen utan dei siste endringane dine. Endringane blir tekne vare på på denne telefonen, men SaveKey slutta å lagre dei automatisk. Viss du synkroniserer med «rclone copy», bruker du «rclone bisync», så går endringane begge vegar.")
 N("save_again", "Lagre igjen", "Lagre igjen")
+
+# Entry history, duplicating, editing groups
+N("previous_version", "Forrige versjon", "Førre versjon")
+N("restore", "Gjenopprett", "Gjenopprett")
+N("restore_version_title", "Gjenopprette denne versjonen?", "Gjenopprette denne versjonen?")
+N("restore_version_text", "Den nåværende versjonen tas vare på i historikken.", "Den noverande versjonen blir teken vare på i historikken.")
+N("version_restored", "Versjonen er gjenopprettet", "Versjonen er gjenoppretta")
+N("duplicate", "Dupliser", "Dupliser")
+N("copy_of", "%1$s (kopi)", "%1$s (kopi)")
+N("entry_duplicated", "Oppføringen er duplisert", "Oppføringa er duplisert")
+N("edit_group", "Rediger gruppe", "Rediger gruppe")
+N("include_in_search", "Ta med i søk", "Ta med i søk")
+N("inherit", "Arv", "Arv")
+N("yes", "Ja", "Ja")
+N("no", "Nei", "Nei")

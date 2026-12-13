@@ -103,11 +103,8 @@ fun GroupScreen(uuid: UUID) {
     val newCard = { Session.push(Screen.EditCard(null, if (isBanking) group.uuid else null)) }
     val newNote = { Session.push(Screen.EditEntry(null, group.uuid, note = true)) }
     var addMenu by remember { mutableStateOf(false) }
-    var newGroup by remember { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf<KPGroup?>(null) }
     var deleting by remember { mutableStateOf<KPGroup?>(null) }
     var moving by remember { mutableStateOf<KPGroup?>(null) }
-    var choosingIcon by remember { mutableStateOf<KPGroup?>(null) }
     var emptyingBin by remember { mutableStateOf(false) }
     var generator by remember { mutableStateOf(false) }
 
@@ -158,7 +155,7 @@ fun GroupScreen(uuid: UUID) {
                                     leadingIcon = { Icon(painterResource(R.drawable.ms_folder_outline), contentDescription = null) },
                                     onClick = {
                                         addMenu = false
-                                        newGroup = true
+                                        Session.push(Screen.EditGroup(null, group.uuid))
                                     },
                                 )
                             }
@@ -166,8 +163,7 @@ fun GroupScreen(uuid: UUID) {
                     }
                     MoreMenu(
                         onEmptyBin = if (writable && isBin && (groups.isNotEmpty() || entries.isNotEmpty())) ({ emptyingBin = true }) else null,
-                        onRename = if (writable && !isRoot && !isBin) ({ renaming = group }) else null,
-                        onChangeIcon = if (writable && !isRoot && !isBin) ({ choosingIcon = group }) else null,
+                        onEditGroup = if (writable && !isRoot && !isBin) ({ Session.push(Screen.EditGroup(group.uuid, group.parent?.uuid ?: db.root.uuid)) }) else null,
                         onGenerator = { generator = true },
                     )
                 },
@@ -233,19 +229,11 @@ fun GroupScreen(uuid: UUID) {
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (g !== bin) {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.rename)) },
+                                        text = { Text(stringResource(R.string.edit_group)) },
                                         leadingIcon = { Icon(painterResource(R.drawable.ms_edit), contentDescription = null) },
                                         onClick = {
                                             menu = false
-                                            renaming = g
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.change_icon)) },
-                                        leadingIcon = { Icon(painterResource(R.drawable.ms_image), contentDescription = null) },
-                                        onClick = {
-                                            menu = false
-                                            choosingIcon = g
+                                            Session.push(Screen.EditGroup(g.uuid, group.uuid))
                                         },
                                     )
                                     DropdownMenuItem(
@@ -281,23 +269,6 @@ fun GroupScreen(uuid: UUID) {
     }
 
     if (generator) GeneratorDialog(onDismiss = { generator = false })
-    if (newGroup) {
-        GroupNameDialog(stringResource(R.string.new_group), "", onDismiss = { newGroup = false }) { name ->
-            newGroup = false
-            db.createGroup(name, group)
-            Session.commit(context)
-        }
-    }
-    renaming?.let { g ->
-        GroupNameDialog(stringResource(R.string.rename_group), g.name, onDismiss = { renaming = null }) { name ->
-            renaming = null
-            if (name != g.name) {
-                g.name = name
-                g.times.touch(modified = true)
-                Session.commit(context)
-            }
-        }
-    }
     moving?.let { g ->
         GroupPickerDialog(
             db,
@@ -308,15 +279,6 @@ fun GroupScreen(uuid: UUID) {
         ) { target ->
             moving = null
             if (target !== g.parent && db.move(g, target)) Session.commit(context)
-        }
-    }
-    choosingIcon?.let { g ->
-        IconPickerDialog(db, g.iconID, g.customIconUUID, onDismiss = { choosingIcon = null }) { id, custom ->
-            choosingIcon = null
-            g.iconID = id
-            g.customIconUUID = custom
-            g.times.touch(modified = true)
-            Session.commit(context)
         }
     }
     deleting?.let { g ->
@@ -442,7 +404,7 @@ private fun CenteredNote(text: String) {
  * password generator, settings and locking.
  */
 @Composable
-private fun MoreMenu(onEmptyBin: (() -> Unit)?, onRename: (() -> Unit)?, onChangeIcon: (() -> Unit)?, onGenerator: () -> Unit) {
+private fun MoreMenu(onEmptyBin: (() -> Unit)?, onEditGroup: (() -> Unit)?, onGenerator: () -> Unit) {
     val context = LocalContext.current
     val c = SK.colors
     var open by remember { mutableStateOf(false) }
@@ -480,18 +442,11 @@ private fun MoreMenu(onEmptyBin: (() -> Unit)?, onRename: (() -> Unit)?, onChang
                     onClick = { pick(onEmptyBin) },
                 )
             }
-            if (onRename != null) {
+            if (onEditGroup != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.rename_group)) },
+                    text = { Text(stringResource(R.string.edit_group)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ms_edit), contentDescription = null) },
-                    onClick = { pick(onRename) },
-                )
-            }
-            if (onChangeIcon != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.change_icon)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ms_image), contentDescription = null) },
-                    onClick = { pick(onChangeIcon) },
+                    onClick = { pick(onEditGroup) },
                 )
             }
             DropdownMenuItem(

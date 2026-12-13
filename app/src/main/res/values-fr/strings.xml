@@ -401,4 +401,17 @@
     <string name="overwritten_title">Vos modifications sont sans cesse écrasées</string>
     <string name="overwritten_text">Un autre appareil ou outil de synchronisation a remis, plusieurs fois, une version de la base de données sans vos dernières modifications. Vos modifications sont conservées sur ce téléphone, mais SaveKey a cessé de les enregistrer automatiquement. Si vous synchronisez avec « rclone copy », utilisez « rclone bisync » pour que les modifications circulent dans les deux sens.</string>
     <string name="save_again">Enregistrer à nouveau</string>
+    <string name="previous_version">Version précédente</string>
+    <string name="restore">Restaurer</string>
+    <string name="restore_version_title">Restaurer cette version ?</string>
+    <string name="restore_version_text">La version actuelle est conservée dans l\'historique.</string>
+    <string name="version_restored">Version restaurée</string>
+    <string name="duplicate">Dupliquer</string>
+    <string name="copy_of">%1$s (copie)</string>
+    <string name="entry_duplicated">Entrée dupliquée</string>
+    <string name="edit_group">Modifier le groupe</string>
+    <string name="include_in_search">Inclure dans la recherche</string>
+    <string name="inherit">Hériter</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
 </resources>
