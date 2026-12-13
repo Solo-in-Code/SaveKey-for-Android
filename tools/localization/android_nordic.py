@@ -509,3 +509,24 @@ N("include_in_search", "Ta med i søk", "Ta med i søk")
 N("inherit", "Arv", "Arv")
 N("yes", "Ja", "Ja")
 N("no", "Nei", "Nei")
+
+# Screen sharing and keyboards
+N("hide_during_screen_sharing", "Skjul under skjermdeling", "Skjul under skjermdeling")
+N("hide_during_screen_sharing_footer",
+  "Mens skjermen blir tatt opp, speilet, delt eller fjernstyrt, for eksempel av en KI-assistent, viser SaveKey bare logoen sin.",
+  "Medan skjermen blir teken opp, spegla, delt eller fjernstyrt, til dømes av ein KI-assistent, viser SaveKey berre logoen sin.")
+N("allow_other_keyboards", "Tillat andre tastaturer", "Tillat andre tastatur")
+N("allow_other_keyboards_footer",
+  "Andre tastaturer, også KI-tastaturer, kan sende det du skriver, til utviklerne sine. Android kan ikke holde dem utenfor SaveKey, så når dette er av, varsler SaveKey deg mens et slikt tastatur er i bruk, og lar deg bytte til tastaturet som fulgte med telefonen. Hvert tastatur blir også bedt om ikke å lære av det du skriver i SaveKey.",
+  "Andre tastatur, også KI-tastatur, kan sende det du skriv, til utviklarane sine. Android kan ikkje halde dei utanfor SaveKey, så når dette er av, varslar SaveKey deg medan eit slikt tastatur er i bruk, og lèt deg byte til tastaturet som følgde med telefonen. Kvart tastatur blir også bede om ikkje å lære av det du skriv i SaveKey.")
+N("other_keyboard_title", "Dette tastaturet fulgte ikke med telefonen", "Dette tastaturet følgde ikkje med telefonen")
+N("other_keyboard_text",
+  "Det kan sende det du skriver, til utvikleren sin. Bytt til tastaturet som fulgte med telefonen, eller slå på «Tillat andre tastaturer» i innstillingene.",
+  "Det kan sende det du skriv, til utviklaren sin. Byt til tastaturet som følgde med telefonen, eller slå på «Tillat andre tastatur» i innstillingane.")
+N("switch_keyboard", "Bytt tastatur", "Byt tastatur")
+
+# AutoFill on Xiaomi phones
+N("xiaomi_popups", "Tillat popup-vinduer", "Tillat popup-vindauge")
+N("xiaomi_popups_footer",
+  "På Xiaomi-telefoner trenger SaveKey tillatelse til å vise popup-vinduer i bakgrunnen, ellers kan ikke opplåsingsskjermen åpnes når du trykker på SaveKey i en annen app.",
+  "På Xiaomi-telefonar treng SaveKey løyve til å vise popup-vindauge i bakgrunnen, elles kan ikkje opplåsingsskjermen opnast når du trykkjer på SaveKey i ein annan app.")

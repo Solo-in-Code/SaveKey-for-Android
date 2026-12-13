@@ -414,4 +414,13 @@
     <string name="inherit">Heredar</string>
     <string name="yes">Sí</string>
     <string name="no">No</string>
+    <string name="hide_during_screen_sharing">Ocultar al compartir pantalla</string>
+    <string name="hide_during_screen_sharing_footer">Mientras la pantalla se graba, se duplica, se comparte o se controla a distancia, por ejemplo por un asistente de IA, SaveKey muestra solo su logotipo.</string>
+    <string name="allow_other_keyboards">Permitir otros teclados</string>
+    <string name="allow_other_keyboards_footer">Otros teclados, incluidos los teclados con IA, pueden enviar lo que escribes a sus desarrolladores. Android no puede mantenerlos fuera de SaveKey, así que, si esta opción está desactivada, SaveKey te avisa mientras uno está en uso y te permite cambiar al teclado que venía con tu teléfono. Además, se pide a cada teclado que no aprenda lo que escribes en SaveKey.</string>
+    <string name="other_keyboard_title">Este teclado no venía con tu teléfono</string>
+    <string name="other_keyboard_text">Puede enviar lo que escribes a su desarrollador. Cambia al teclado que venía con tu teléfono o activa «Permitir otros teclados» en Ajustes.</string>
+    <string name="switch_keyboard">Cambiar de teclado</string>
+    <string name="xiaomi_popups">Permitir ventanas emergentes</string>
+    <string name="xiaomi_popups_footer">En los teléfonos Xiaomi, SaveKey necesita el permiso para mostrar ventanas emergentes en segundo plano; si no, su pantalla de desbloqueo no puede abrirse cuando tocas SaveKey en otra app.</string>
 </resources>

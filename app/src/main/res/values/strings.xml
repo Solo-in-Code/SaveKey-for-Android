@@ -441,4 +441,17 @@
     <string name="inherit">Inherit</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+
+    <!-- Screen sharing and keyboards (iPhone wording where Android works the same way) -->
+    <string name="hide_during_screen_sharing">Hide during screen sharing</string>
+    <string name="hide_during_screen_sharing_footer">While the screen is recorded, mirrored, shared or controlled remotely, for example by an AI assistant, SaveKey shows only its logo.</string>
+    <string name="allow_other_keyboards">Allow other keyboards</string>
+    <string name="allow_other_keyboards_footer">Other keyboards, including AI keyboards, can send what you type to their developers. Android can’t keep them out of SaveKey, so when this is off, SaveKey warns you while one is in use and lets you switch to the keyboard that came with your phone. Every keyboard is also asked not to learn what you type in SaveKey.</string>
+    <string name="other_keyboard_title">This keyboard didn’t come with your phone</string>
+    <string name="other_keyboard_text">It may send what you type to its developer. Switch to the keyboard that came with your phone, or turn on Allow other keyboards in Settings.</string>
+    <string name="switch_keyboard">Switch keyboard</string>
+
+    <!-- AutoFill on Xiaomi phones (MIUI, HyperOS) -->
+    <string name="xiaomi_popups">Allow pop-up windows</string>
+    <string name="xiaomi_popups_footer">On Xiaomi phones, SaveKey needs “Display pop-up windows while running in the background”, or its unlock screen can’t open when you tap SaveKey in another app.</string>
 </resources>

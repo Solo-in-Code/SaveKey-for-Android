@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.view.autofill.AutofillManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,7 +42,8 @@ fun AutofillSetting() {
     }
     Column {
         SectionHeader(stringResource(R.string.password_autofill))
-        GroupedRow(0, 2, onClick = if (enabled) null else ({
+        val rows = if (isXiaomi) 3 else 2
+        GroupedRow(0, rows, onClick = if (enabled) null else ({
             val intent = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + context.packageName))
             try {
                 request.launch(intent)
@@ -60,8 +62,37 @@ fun AutofillSetting() {
                 Text(stringResource(R.string.autofill_turn_on), fontSize = 17.sp, color = c.accent)
             }
         }
-        SwitchRow(stringResource(R.string.copy_otp_after_filling), AppSettings.autoFillCopiesOtp, 1, 2, onChange = AppSettings::changeAutoFillCopiesOtp)
+        SwitchRow(stringResource(R.string.copy_otp_after_filling), AppSettings.autoFillCopiesOtp, 1, rows, onChange = AppSettings::changeAutoFillCopiesOtp)
+        if (isXiaomi) {
+            GroupedRow(2, rows, onClick = { openXiaomiPermissions(context) }) {
+                Text(stringResource(R.string.xiaomi_popups), fontSize = 17.sp, color = c.text, modifier = Modifier.weight(1f))
+                Chevron()
+            }
+        }
         SectionFooter(stringResource(R.string.autofill_footer))
+        if (isXiaomi) SectionFooter(stringResource(R.string.xiaomi_popups_footer))
+    }
+}
+
+/** Xiaomi, Redmi and POCO phones (MIUI, HyperOS). */
+private val isXiaomi: Boolean = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
+
+/**
+ * MIUI and HyperOS block the unlock screen that AutoFill opens until SaveKey may display pop-up
+ * windows while running in the background: opens SaveKey's page of those permissions (or its app
+ * info, if that page isn't there).
+ */
+private fun openXiaomiPermissions(context: Context) {
+    val miui = Intent("miui.intent.action.APP_PERM_EDITOR")
+        .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+        .putExtra("extra_pkgname", context.packageName)
+    val appInfo = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+    for (intent in listOf(miui, appInfo)) {
+        try {
+            context.startActivity(intent)
+            return
+        } catch (_: Exception) {
+        }
     }
 }
 

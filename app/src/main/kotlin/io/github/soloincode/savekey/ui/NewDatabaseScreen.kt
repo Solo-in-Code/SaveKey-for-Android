@@ -182,6 +182,7 @@ fun NewDatabaseScreen() {
                 .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
+            KeyboardNotice()
             SectionHeader(stringResource(R.string.name))
             GroupedRow(0, 1) {
                 FormField(name, { name = it }, stringResource(R.string.database_name), capitalization = KeyboardCapitalization.Sentences)

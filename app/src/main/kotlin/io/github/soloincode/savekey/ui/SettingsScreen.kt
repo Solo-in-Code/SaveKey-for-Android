@@ -54,7 +54,7 @@ fun SettingsScreen() {
                 .verticalScroll(rememberScrollState()),
         ) {
             SectionHeader(stringResource(R.string.security))
-            val securityRows = if (bioAvailable) 6 else 5
+            val securityRows = if (bioAvailable) 7 else 6
             var row = 0
             PickerRow(
                 stringResource(R.string.clear_clipboard_after), row++, securityRows,
@@ -80,10 +80,19 @@ fun SettingsScreen() {
                 )
             }
             SwitchRow(stringResource(R.string.remember_key_files), AppSettings.rememberKeyFiles, row++, securityRows, onChange = AppSettings::changeRememberKeyFiles)
-            SwitchRow(stringResource(R.string.show_passwords_by_default), AppSettings.showPasswordsByDefault, row, securityRows, onChange = AppSettings::changeShowPasswordsByDefault)
+            SwitchRow(stringResource(R.string.show_passwords_by_default), AppSettings.showPasswordsByDefault, row++, securityRows, onChange = AppSettings::changeShowPasswordsByDefault)
+            SwitchRow(stringResource(R.string.allow_other_keyboards), AppSettings.allowOtherKeyboards, row, securityRows, onChange = AppSettings::changeAllowOtherKeyboards)
+            SectionFooter(stringResource(R.string.allow_other_keyboards_footer))
 
             SectionHeader(stringResource(R.string.screen_protection))
-            SwitchRow(stringResource(R.string.block_screenshots), AppSettings.blockScreenshots, 0, 1, onChange = AppSettings::changeBlockScreenshots)
+            // Android tells apps about screen recording and sharing from Android 15 on.
+            val canDetectRecording = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+            val screenRows = if (canDetectRecording) 2 else 1
+            if (canDetectRecording) {
+                SwitchRow(stringResource(R.string.hide_during_screen_sharing), AppSettings.hideDuringScreenSharing, 0, screenRows, onChange = AppSettings::changeHideDuringScreenSharing)
+            }
+            SwitchRow(stringResource(R.string.block_screenshots), AppSettings.blockScreenshots, screenRows - 1, screenRows, onChange = AppSettings::changeBlockScreenshots)
+            if (canDetectRecording) SectionFooter(stringResource(R.string.hide_during_screen_sharing_footer))
             SectionFooter(stringResource(R.string.block_screenshots_footer))
 
             AutofillSetting()

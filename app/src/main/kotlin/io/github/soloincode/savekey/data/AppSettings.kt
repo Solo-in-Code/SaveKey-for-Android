@@ -40,6 +40,10 @@ object AppSettings {
         private set
     var blockScreenshots by mutableStateOf(true)
         private set
+    var hideDuringScreenSharing by mutableStateOf(true)
+        private set
+    var allowOtherKeyboards by mutableStateOf(false)
+        private set
     var autoFillCopiesOtp by mutableStateOf(true)
         private set
     var appearance by mutableStateOf(Appearance.SYSTEM)
@@ -58,6 +62,8 @@ object AppSettings {
         rememberKeyFiles = prefs.getBoolean("rememberKeyFiles", true)
         showPasswordsByDefault = prefs.getBoolean("showPasswords", false)
         blockScreenshots = prefs.getBoolean("blockScreenshots", true)
+        hideDuringScreenSharing = prefs.getBoolean("hideDuringScreenCapture", true)
+        allowOtherKeyboards = prefs.getBoolean("allowOtherKeyboards", false)
         autoFillCopiesOtp = prefs.getBoolean("autoFillCopiesOTP", true)
         appearance = runCatching { Appearance.valueOf(prefs.getString("appearance", null) ?: "") }.getOrDefault(Appearance.SYSTEM)
         showRecycleBin = prefs.getBoolean("showRecycleBin", true)
@@ -71,6 +77,8 @@ object AppSettings {
     fun changeRememberKeyFiles(v: Boolean) { rememberKeyFiles = v; prefs.edit().putBoolean("rememberKeyFiles", v).apply() }
     fun changeShowPasswordsByDefault(v: Boolean) { showPasswordsByDefault = v; prefs.edit().putBoolean("showPasswords", v).apply() }
     fun changeBlockScreenshots(v: Boolean) { blockScreenshots = v; prefs.edit().putBoolean("blockScreenshots", v).apply() }
+    fun changeHideDuringScreenSharing(v: Boolean) { hideDuringScreenSharing = v; prefs.edit().putBoolean("hideDuringScreenCapture", v).apply() }
+    fun changeAllowOtherKeyboards(v: Boolean) { allowOtherKeyboards = v; prefs.edit().putBoolean("allowOtherKeyboards", v).apply() }
     fun changeAutoFillCopiesOtp(v: Boolean) { autoFillCopiesOtp = v; prefs.edit().putBoolean("autoFillCopiesOTP", v).apply() }
     fun changeAppearance(v: Appearance) { appearance = v; prefs.edit().putString("appearance", v.name).apply() }
     fun changeShowRecycleBin(v: Boolean) { showRecycleBin = v; prefs.edit().putBoolean("showRecycleBin", v).apply() }

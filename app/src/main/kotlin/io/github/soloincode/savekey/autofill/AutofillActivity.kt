@@ -56,6 +56,7 @@ import io.github.soloincode.savekey.ui.ConfirmDialog
 import io.github.soloincode.savekey.ui.EntryRow
 import io.github.soloincode.savekey.ui.GlassButton
 import io.github.soloincode.savekey.ui.InlineTitleBar
+import io.github.soloincode.savekey.ui.ProtectedContent
 import io.github.soloincode.savekey.ui.SK
 import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.SearchField
@@ -94,7 +95,7 @@ class AutofillActivity : FragmentActivity() {
         setContent {
             SaveKeyTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AutofillRoot(form, label, onPick = ::fill, onCancel = ::cancel)
+                    ProtectedContent(this) { AutofillRoot(form, label, onPick = ::fill, onCancel = ::cancel) }
                 }
             }
         }

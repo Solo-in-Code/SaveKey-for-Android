@@ -414,4 +414,13 @@
     <string name="inherit">Arv</string>
     <string name="yes">Ja</string>
     <string name="no">Nei</string>
+    <string name="hide_during_screen_sharing">Skjul under skjermdeling</string>
+    <string name="hide_during_screen_sharing_footer">Medan skjermen blir teken opp, spegla, delt eller fjernstyrt, til dømes av ein KI-assistent, viser SaveKey berre logoen sin.</string>
+    <string name="allow_other_keyboards">Tillat andre tastatur</string>
+    <string name="allow_other_keyboards_footer">Andre tastatur, også KI-tastatur, kan sende det du skriv, til utviklarane sine. Android kan ikkje halde dei utanfor SaveKey, så når dette er av, varslar SaveKey deg medan eit slikt tastatur er i bruk, og lèt deg byte til tastaturet som følgde med telefonen. Kvart tastatur blir også bede om ikkje å lære av det du skriv i SaveKey.</string>
+    <string name="other_keyboard_title">Dette tastaturet følgde ikkje med telefonen</string>
+    <string name="other_keyboard_text">Det kan sende det du skriv, til utviklaren sin. Byt til tastaturet som følgde med telefonen, eller slå på «Tillat andre tastatur» i innstillingane.</string>
+    <string name="switch_keyboard">Byt tastatur</string>
+    <string name="xiaomi_popups">Tillat popup-vindauge</string>
+    <string name="xiaomi_popups_footer">På Xiaomi-telefonar treng SaveKey løyve til å vise popup-vindauge i bakgrunnen, elles kan ikkje opplåsingsskjermen opnast når du trykkjer på SaveKey i ein annan app.</string>
 </resources>

@@ -174,6 +174,7 @@ fun CardEditScreen(uuid: UUID?, groupUuid: UUID?) {
                 .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
+            KeyboardNotice()
             CardPreview(draft, title, reveal)
 
             SectionHeader(stringResource(R.string.card_details))

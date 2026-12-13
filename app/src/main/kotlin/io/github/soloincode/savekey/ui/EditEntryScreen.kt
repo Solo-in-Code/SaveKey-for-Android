@@ -175,6 +175,7 @@ fun EditEntryScreen(uuid: UUID?, groupUuid: UUID, note: Boolean = false) {
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            KeyboardNotice()
             Spacer(Modifier.height(16.dp))
             GroupedRow(0, 1) {
                 Box(
