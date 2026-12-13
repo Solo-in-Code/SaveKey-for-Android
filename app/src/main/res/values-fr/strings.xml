@@ -421,4 +421,6 @@
     <string name="other_keyboard_title">Ce clavier n\'est pas fourni avec votre téléphone</string>
     <string name="other_keyboard_text">Il peut envoyer ce que vous tapez à son développeur. Passez au clavier fourni avec votre téléphone, ou activez « Autoriser d\'autres claviers » dans les réglages.</string>
     <string name="switch_keyboard">Changer de clavier</string>
+    <string name="xiaomi_popups">Autoriser les fenêtres pop-up</string>
+    <string name="xiaomi_popups_footer">Sur les téléphones Xiaomi, SaveKey a besoin de l\'autorisation d\'afficher des fenêtres pop-up en arrière-plan ; sinon, son écran de déverrouillage ne peut pas s\'ouvrir quand vous touchez SaveKey dans une autre app.</string>
 </resources>

@@ -421,4 +421,6 @@
     <string name="other_keyboard_title">Questa tastiera non è fornita con il telefono</string>
     <string name="other_keyboard_text">Potrebbe inviare ciò che scrivi al suo sviluppatore. Passa alla tastiera fornita con il telefono oppure attiva «Consenti altre tastiere» nelle impostazioni.</string>
     <string name="switch_keyboard">Cambia tastiera</string>
+    <string name="xiaomi_popups">Consenti finestre pop-up</string>
+    <string name="xiaomi_popups_footer">Sui telefoni Xiaomi, SaveKey ha bisogno del permesso di mostrare finestre pop-up in background; altrimenti la sua schermata di sblocco non può aprirsi quando tocchi SaveKey in un\'altra app.</string>
 </resources>

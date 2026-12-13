@@ -394,3 +394,14 @@ A("other_keyboard_text",
   "Ele pode enviar o que você digita para o desenvolvedor. Troque para o teclado que veio com o telefone ou ative “Permitir outros teclados” nos Ajustes.",
   "Pode enviar o que escreve para o programador. Mude para o teclado que veio com o telemóvel ou ative “Permitir outros teclados” nas Definições.")
 A("switch_keyboard", "Tastatur wechseln", "Cambiar de teclado", "Changer de clavier", "Cambia tastiera", "Trocar teclado", "Mudar de teclado")
+
+# AutoFill on Xiaomi phones: MIUI blocks AutoFill's unlock screen without the pop-up windows permission.
+A("xiaomi_popups", "Pop-up-Fenster erlauben", "Permitir ventanas emergentes", "Autoriser les fenêtres pop-up",
+  "Consenti finestre pop-up", "Permitir janelas pop-up", "Permitir janelas pop-up")
+A("xiaomi_popups_footer",
+  "Auf Xiaomi-Telefonen braucht SaveKey die Berechtigung, Pop-up-Fenster im Hintergrund anzuzeigen. Sonst kann sich der Entsperrbildschirm nicht öffnen, wenn du in einer anderen App auf SaveKey tippst.",
+  "En los teléfonos Xiaomi, SaveKey necesita el permiso para mostrar ventanas emergentes en segundo plano; si no, su pantalla de desbloqueo no puede abrirse cuando tocas SaveKey en otra app.",
+  "Sur les téléphones Xiaomi, SaveKey a besoin de l'autorisation d'afficher des fenêtres pop-up en arrière-plan ; sinon, son écran de déverrouillage ne peut pas s'ouvrir quand vous touchez SaveKey dans une autre app.",
+  "Sui telefoni Xiaomi, SaveKey ha bisogno del permesso di mostrare finestre pop-up in background; altrimenti la sua schermata di sblocco non può aprirsi quando tocchi SaveKey in un'altra app.",
+  "Nos telefones Xiaomi, o SaveKey precisa da permissão para mostrar janelas pop-up em segundo plano; caso contrário, a tela de desbloqueio não abre quando você toca no SaveKey em outro app.",
+  "Nos telemóveis Xiaomi, o SaveKey precisa da permissão para mostrar janelas pop-up em segundo plano; caso contrário, o ecrã de desbloqueio não abre quando toca no SaveKey noutra app.")

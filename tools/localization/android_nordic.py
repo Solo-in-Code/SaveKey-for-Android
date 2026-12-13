@@ -524,3 +524,9 @@ N("other_keyboard_text",
   "Det kan sende det du skriver, til utvikleren sin. Bytt til tastaturet som fulgte med telefonen, eller slå på «Tillat andre tastaturer» i innstillingene.",
   "Det kan sende det du skriv, til utviklaren sin. Byt til tastaturet som følgde med telefonen, eller slå på «Tillat andre tastatur» i innstillingane.")
 N("switch_keyboard", "Bytt tastatur", "Byt tastatur")
+
+# AutoFill on Xiaomi phones
+N("xiaomi_popups", "Tillat popup-vinduer", "Tillat popup-vindauge")
+N("xiaomi_popups_footer",
+  "På Xiaomi-telefoner trenger SaveKey tillatelse til å vise popup-vinduer i bakgrunnen, ellers kan ikke opplåsingsskjermen åpnes når du trykker på SaveKey i en annen app.",
+  "På Xiaomi-telefonar treng SaveKey løyve til å vise popup-vindauge i bakgrunnen, elles kan ikkje opplåsingsskjermen opnast når du trykkjer på SaveKey i ein annan app.")

@@ -421,4 +421,6 @@
     <string name="other_keyboard_title">Dette tastaturet følgde ikkje med telefonen</string>
     <string name="other_keyboard_text">Det kan sende det du skriv, til utviklaren sin. Byt til tastaturet som følgde med telefonen, eller slå på «Tillat andre tastatur» i innstillingane.</string>
     <string name="switch_keyboard">Byt tastatur</string>
+    <string name="xiaomi_popups">Tillat popup-vindauge</string>
+    <string name="xiaomi_popups_footer">På Xiaomi-telefonar treng SaveKey løyve til å vise popup-vindauge i bakgrunnen, elles kan ikkje opplåsingsskjermen opnast når du trykkjer på SaveKey i ein annan app.</string>
 </resources>

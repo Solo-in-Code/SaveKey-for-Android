@@ -450,4 +450,8 @@
     <string name="other_keyboard_title">This keyboard didn’t come with your phone</string>
     <string name="other_keyboard_text">It may send what you type to its developer. Switch to the keyboard that came with your phone, or turn on Allow other keyboards in Settings.</string>
     <string name="switch_keyboard">Switch keyboard</string>
+
+    <!-- AutoFill on Xiaomi phones (MIUI, HyperOS) -->
+    <string name="xiaomi_popups">Allow pop-up windows</string>
+    <string name="xiaomi_popups_footer">On Xiaomi phones, SaveKey needs “Display pop-up windows while running in the background”, or its unlock screen can’t open when you tap SaveKey in another app.</string>
 </resources>

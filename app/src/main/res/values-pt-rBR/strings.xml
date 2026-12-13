@@ -421,4 +421,6 @@
     <string name="other_keyboard_title">Este teclado não veio com o seu telefone</string>
     <string name="other_keyboard_text">Ele pode enviar o que você digita para o desenvolvedor. Troque para o teclado que veio com o telefone ou ative “Permitir outros teclados” nos Ajustes.</string>
     <string name="switch_keyboard">Trocar teclado</string>
+    <string name="xiaomi_popups">Permitir janelas pop-up</string>
+    <string name="xiaomi_popups_footer">Nos telefones Xiaomi, o SaveKey precisa da permissão para mostrar janelas pop-up em segundo plano; caso contrário, a tela de desbloqueio não abre quando você toca no SaveKey em outro app.</string>
 </resources>
