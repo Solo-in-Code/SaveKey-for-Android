@@ -1,8 +1,8 @@
 # SaveKey for Android
 
 KeePass (KDBX) password manager for Android: Kotlin, Jetpack Compose and Material 3, minimum
-Android 8.0. Owns the KeePass engine (`core/`) that SaveKey for Desktop shares. Released: v1.0.0 on
-GitHub Releases; v1.1.0 next.
+Android 8.0. Owns the KeePass engine (`core/`) that SaveKey for Desktop shares. Released: v1.0.0 and
+v1.1.0 on GitHub Releases.
 
 ## The SaveKey family
 
@@ -13,7 +13,7 @@ attached to the session with push access).
 | Project | Repository | What it is | Status |
 |---|---|---|---|
 | SaveKey for iPhone | [SaveKey-for-Iphone](https://github.com/Solo-in-Code/SaveKey-for-Iphone) | SwiftUI app. **The reference**: complete in every feature. | Released (v1.0.0, v1.1.0) |
-| SaveKey for Android | [SaveKey-for-Android](https://github.com/Solo-in-Code/SaveKey-for-Android) | This repository. Owns the shared engine (`core/`). | Released (v1.0.0; v1.1.0 next) |
+| SaveKey for Android | [SaveKey-for-Android](https://github.com/Solo-in-Code/SaveKey-for-Android) | This repository. Owns the shared engine (`core/`). | Released (v1.0.0, v1.1.0) |
 | SaveKey for Desktop | [SaveKey-for-Desktop](https://github.com/Solo-in-Code/SaveKey-for-Desktop) | Kotlin and Compose for Desktop, with this repository's engine. Linux first, then Windows and macOS. | Not released yet |
 | InLines | [InLines](https://github.com/Solo-in-Code/InLines) | Post-quantum, peer-to-peer sync of `.kdbx` files between your own devices (Rust core; Apple, Android, Linux, Windows apps). The SaveKey apps open the files it keeps in step. | Not finished yet |
 

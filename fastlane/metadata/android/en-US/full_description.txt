@@ -11,12 +11,13 @@
 <ul>
 <li>Fingerprint unlock (or face, on phones with secure face unlock), protected by the phone's secure hardware</li>
 <li>Locks in the background after the time you choose</li>
-<li>The clipboard is cleared after copying; screenshots are blocked</li>
+<li>The clipboard is cleared after copying; screenshots are blocked, and SaveKey hides during screen sharing</li>
+<li>Every keyboard is asked not to learn what you type, and SaveKey warns while a keyboard that didn't come with your phone is in use</li>
 </ul>
 
 <p><b>Everything in one place</b></p>
 <ul>
-<li>Entries, groups, icons, custom fields, attachments and history</li>
+<li>Entries, groups, icons, custom fields, attachments, and history with restore</li>
 <li>Payment cards and secure notes</li>
 <li>Password and passphrase generator</li>
 <li>Create databases with AES-256 or ChaCha20 and Argon2id, Argon2d or AES-KDF</li>

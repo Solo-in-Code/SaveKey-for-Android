@@ -1,0 +1,7 @@
+• Open databases from synced folders (InLines, Syncthing, rclone…): SaveKey finds the file by its name and merges conflict copies
+• Warns when a sync tool keeps overwriting your changes
+• Open read-only, remembered per database
+• Entry history: see and restore earlier versions
+• Duplicate entries; edit groups with notes and "Include in search"
+• Hides during screen sharing (Android 15+); warns about other keyboards
+• AutoFill on Xiaomi: a shortcut to the needed permission
