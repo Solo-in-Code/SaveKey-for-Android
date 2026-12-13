@@ -21,8 +21,8 @@ android {
         targetSdk = 35
         // Each release: raise both, add fastlane/metadata/android/en-US/changelogs/<versionCode>.txt,
         // and tag the commit v<versionName> (see RELEASING.md).
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         // The app's name on the phone; test builds are called "SaveKey Test" (see buildTypes).
         manifestPlaceholders["appLabel"] = "@string/app_name"
