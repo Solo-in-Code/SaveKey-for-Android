@@ -51,6 +51,7 @@ import io.github.soloincode.savekey.ui.GlassButton
 import io.github.soloincode.savekey.ui.GroupPickerDialog
 import io.github.soloincode.savekey.ui.GroupedRow
 import io.github.soloincode.savekey.ui.InlineTitleBar
+import io.github.soloincode.savekey.ui.ProtectedContent
 import io.github.soloincode.savekey.ui.SK
 import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.SectionFooter
@@ -81,7 +82,7 @@ class SaveLoginActivity : FragmentActivity() {
         setContent {
             SaveKeyTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    SaveLoginRoot(login, label, onDone = ::finish)
+                    ProtectedContent(this) { SaveLoginRoot(login, label, onDone = ::finish) }
                 }
             }
         }

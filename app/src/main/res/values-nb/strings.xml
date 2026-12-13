@@ -414,4 +414,11 @@
     <string name="inherit">Arv</string>
     <string name="yes">Ja</string>
     <string name="no">Nei</string>
+    <string name="hide_during_screen_sharing">Skjul under skjermdeling</string>
+    <string name="hide_during_screen_sharing_footer">Mens skjermen blir tatt opp, speilet, delt eller fjernstyrt, for eksempel av en KI-assistent, viser SaveKey bare logoen sin.</string>
+    <string name="allow_other_keyboards">Tillat andre tastaturer</string>
+    <string name="allow_other_keyboards_footer">Andre tastaturer, også KI-tastaturer, kan sende det du skriver, til utviklerne sine. Android kan ikke holde dem utenfor SaveKey, så når dette er av, varsler SaveKey deg mens et slikt tastatur er i bruk, og lar deg bytte til tastaturet som fulgte med telefonen. Hvert tastatur blir også bedt om ikke å lære av det du skriver i SaveKey.</string>
+    <string name="other_keyboard_title">Dette tastaturet fulgte ikke med telefonen</string>
+    <string name="other_keyboard_text">Det kan sende det du skriver, til utvikleren sin. Bytt til tastaturet som fulgte med telefonen, eller slå på «Tillat andre tastaturer» i innstillingene.</string>
+    <string name="switch_keyboard">Bytt tastatur</string>
 </resources>

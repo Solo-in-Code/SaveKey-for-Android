@@ -414,4 +414,11 @@
     <string name="inherit">Herdar</string>
     <string name="yes">Sim</string>
     <string name="no">Não</string>
+    <string name="hide_during_screen_sharing">Ocultar ao partilhar o ecrã</string>
+    <string name="hide_during_screen_sharing_footer">Enquanto o ecrã é gravado, espelhado, partilhado ou controlado remotamente, por exemplo por um assistente de IA, o SaveKey mostra apenas o logótipo.</string>
+    <string name="allow_other_keyboards">Permitir outros teclados</string>
+    <string name="allow_other_keyboards_footer">Outros teclados, incluindo teclados com IA, podem enviar o que escreve para os respetivos programadores. O Android não os consegue manter fora do SaveKey; por isso, quando esta opção está desativada, o SaveKey avisa enquanto um deles está em uso e permite mudar para o teclado que veio com o telemóvel. Também é pedido a cada teclado que não aprenda o que escreve no SaveKey.</string>
+    <string name="other_keyboard_title">Este teclado não veio com o seu telemóvel</string>
+    <string name="other_keyboard_text">Pode enviar o que escreve para o programador. Mude para o teclado que veio com o telemóvel ou ative “Permitir outros teclados” nas Definições.</string>
+    <string name="switch_keyboard">Mudar de teclado</string>
 </resources>

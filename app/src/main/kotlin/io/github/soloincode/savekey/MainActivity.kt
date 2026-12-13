@@ -30,6 +30,7 @@ import io.github.soloincode.savekey.ui.EntryScreen
 import io.github.soloincode.savekey.ui.NewDatabaseScreen
 import io.github.soloincode.savekey.ui.GroupScreen
 import io.github.soloincode.savekey.ui.HistoryScreen
+import io.github.soloincode.savekey.ui.ProtectedContent
 import io.github.soloincode.savekey.ui.SamsungNoticeHost
 import io.github.soloincode.savekey.ui.SaveKeyTheme
 import io.github.soloincode.savekey.ui.SettingsScreen
@@ -53,7 +54,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             SaveKeyTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppRoot()
+                    ProtectedContent(this) { AppRoot() }
                 }
             }
         }

@@ -414,4 +414,11 @@
     <string name="inherit">Eredita</string>
     <string name="yes">Sì</string>
     <string name="no">No</string>
+    <string name="hide_during_screen_sharing">Nascondi durante la condivisione dello schermo</string>
+    <string name="hide_during_screen_sharing_footer">Mentre lo schermo viene registrato, duplicato, condiviso o controllato da remoto, ad esempio da un assistente IA, SaveKey mostra solo il suo logo.</string>
+    <string name="allow_other_keyboards">Consenti altre tastiere</string>
+    <string name="allow_other_keyboards_footer">Altre tastiere, comprese quelle con IA, possono inviare ciò che scrivi ai loro sviluppatori. Android non può tenerle fuori da SaveKey, quindi quando questa opzione è disattivata SaveKey ti avvisa mentre ne usi una e ti permette di passare alla tastiera fornita con il telefono. A ogni tastiera viene anche chiesto di non imparare ciò che scrivi in SaveKey.</string>
+    <string name="other_keyboard_title">Questa tastiera non è fornita con il telefono</string>
+    <string name="other_keyboard_text">Potrebbe inviare ciò che scrivi al suo sviluppatore. Passa alla tastiera fornita con il telefono oppure attiva «Consenti altre tastiere» nelle impostazioni.</string>
+    <string name="switch_keyboard">Cambia tastiera</string>
 </resources>

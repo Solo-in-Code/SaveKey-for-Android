@@ -257,6 +257,7 @@ fun ChangeMasterKeyScreen() {
                 .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
+            KeyboardNotice()
             NewPasswordSection(
                 header = stringResource(R.string.password),
                 password = password,

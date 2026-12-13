@@ -296,6 +296,7 @@ fun UnlockScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
+            KeyboardNotice()
             Spacer(Modifier.height(16.dp))
             // Header: lock tile, database name and file name
             GroupedRow(0, 1) {

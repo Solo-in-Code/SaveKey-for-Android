@@ -414,4 +414,11 @@
     <string name="inherit">Übernehmen</string>
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
+    <string name="hide_during_screen_sharing">Bei Bildschirmfreigabe ausblenden</string>
+    <string name="hide_during_screen_sharing_footer">Während der Bildschirm aufgenommen, gespiegelt, geteilt oder ferngesteuert wird, zum Beispiel von einem KI-Assistenten, zeigt SaveKey nur sein Logo.</string>
+    <string name="allow_other_keyboards">Andere Tastaturen erlauben</string>
+    <string name="allow_other_keyboards_footer">Andere Tastaturen, auch KI-Tastaturen, können das, was du tippst, an ihre Entwickler senden. Android kann sie nicht von SaveKey fernhalten. Ist dies aus, warnt SaveKey dich, solange eine solche Tastatur aktiv ist, und lässt dich zur Tastatur wechseln, die mit deinem Telefon kam. Außerdem wird jede Tastatur gebeten, nicht zu lernen, was du in SaveKey tippst.</string>
+    <string name="other_keyboard_title">Diese Tastatur kam nicht mit deinem Telefon</string>
+    <string name="other_keyboard_text">Sie kann das, was du tippst, an ihren Entwickler senden. Wechsle zur Tastatur, die mit deinem Telefon kam, oder schalte in den Einstellungen „Andere Tastaturen erlauben“ ein.</string>
+    <string name="switch_keyboard">Tastatur wechseln</string>
 </resources>
