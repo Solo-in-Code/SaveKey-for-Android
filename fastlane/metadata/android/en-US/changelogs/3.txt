@@ -1,0 +1,2 @@
+• Website icons: show each site's logo next to its entries. Off by default; turn on Show website icons in Settings. Logos are downloaded directly from the site over HTTPS, kept only on this phone, and can be deleted in Settings
+• This is the only thing SaveKey uses the internet for
