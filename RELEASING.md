@@ -13,30 +13,24 @@ Two keys, both kept only by you:
 | Key | Signs | Expires |
 |---|---|---|
 | **Solo-in-Code release key** (OpenPGP, the one SeedLock's and InLines' releases use), fingerprint `E435 21D9 44AE 9BAA 9FB2  D11D 08B6 5FB6 5CB1 D806` | `SHA256SUMS`, so anyone can check that every download comes from you | 9 October 2028: extend it before then (see InLines' [RELEASING.md](https://github.com/Solo-in-Code/InLines/blob/main/docs/RELEASING.md)), and put the new `release-key.asc` in `docs/` here too |
-| **SaveKey's Android key** (`savekey-release.jks`, certificate `99:EE:F6:…:53:AB`) | The APK; Android installs an update only with the same key | Never in practice (100 years) |
+| **SaveKey's Android key** (`savekey-android.jks`, alias `savekey`, certificate `6C:CE:DF:…:63:AE`, made on 21 December 2026) | The APK; Android installs an update only with the same key | Never in practice (100 years) |
 
 SaveKey for Desktop has a release key of its own; it is not the one used here.
 
-## Once: move the Android key off GitHub
+## The previous Android key
 
-Releases up to 1.2.0 were signed on GitHub, from repository secrets. The key itself stays the same,
-so updates keep installing; only where it is used changes.
+SaveKey 1.0.0 to 1.2.0 were signed on GitHub with an earlier key (certificate `99:EE:F6:…:53:AB`),
+kept as repository secrets. Its password was never saved anywhere else and is lost, so it can't
+sign anything any more; SaveKey 1.3.0 is the first release with the new key, and people who have
+1.2.0 or earlier uninstall it once (README, *Coming from SaveKey 1.2.0 or earlier*). Its
+fingerprint stays in `.github/previous-signing-certificates-sha256.txt`, so the signing script can
+still check those three releases.
 
-1. **Keep the key store on your computer**, outside the SaveKey folder (for example on the
-   encrypted USB stick that keeps SeedLock's and InLines' keys), with a second copy in your
-   password manager together with its password. If it is lost, SaveKey can never be updated again
-   under the same app ID; if someone else gets it, they can sign fake updates.
-2. **Check it is the right key:**
+Once, after the new key is in place:
 
-   ```sh
-   sh tools/release/sign-release.sh fingerprint /path/to/savekey-release.jks
-   ```
-
-   It asks for the key store's password and must say "It is the one in
-   .github/signing-certificate-sha256.txt".
-3. **Delete the secrets on GitHub:** the repository → Settings → Secrets and variables → Actions,
-   and delete `SAVEKEY_KEYSTORE_BASE64`, `SAVEKEY_KEYSTORE_PASSWORD`, `SAVEKEY_KEY_ALIAS` and, if it
-   is there, `SAVEKEY_KEY_PASSWORD`. Or with the GitHub CLI:
+1. **Delete the old key's secrets on GitHub:** the repository → Settings → Secrets and variables →
+   Actions, and delete `SAVEKEY_KEYSTORE_BASE64`, `SAVEKEY_KEYSTORE_PASSWORD`, `SAVEKEY_KEY_ALIAS`
+   and, if it is there, `SAVEKEY_KEY_PASSWORD`. Or with the GitHub CLI:
 
    ```sh
    for s in SAVEKEY_KEYSTORE_BASE64 SAVEKEY_KEYSTORE_PASSWORD SAVEKEY_KEY_ALIAS SAVEKEY_KEY_PASSWORD; do
@@ -44,19 +38,33 @@ so updates keep installing; only where it is used changes.
    done
    ```
 
-4. **Sign the checksums of the releases GitHub signed**, so they can be checked like the new ones.
-   For each of them (the key store is needed on the command line but not used: these APKs are
-   already signed, so the script only checks them):
+   As long as they are there, a workflow could still sign updates that phones with 1.2.0 accept.
+2. **Sign the checksums of the releases GitHub signed**, so they can be checked like the new ones:
 
    ```sh
-   sh tools/release/sign-release.sh 1.2.0 /path/to/savekey-release.jks
-   sh tools/release/sign-release.sh 1.1.0 /path/to/savekey-release.jks
-   sh tools/release/sign-release.sh 1.0.0 /path/to/savekey-release.jks
+   sh tools/release/sign-release.sh 1.2.0 /path/to/savekey-android.jks
+   sh tools/release/sign-release.sh 1.1.0 /path/to/savekey-android.jks
+   sh tools/release/sign-release.sh 1.0.0 /path/to/savekey-android.jks
    ```
 
-   Each one checks the published APK (SaveKey's certificate, and the unsigned build plus the
-   signature), then adds `SHA256SUMS` and `SHA256SUMS.asc` to that release. Delete
-   `release-signing/` afterwards.
+   The key store is needed on the command line but not used: these APKs are already signed. The
+   script checks each one (the previous key's certificate, and the unsigned build plus the
+   signature), then asks for the Solo-in-Code release key's passphrase and adds `SHA256SUMS` and
+   `SHA256SUMS.asc` to that release. Delete `release-signing/` afterwards.
+
+## Keeping the Android key safe
+
+Keep `savekey-android.jks` outside the SaveKey folder (for example on the encrypted USB stick that
+keeps SeedLock's and InLines' keys), with a second copy in your password manager together with its
+password. If either the file or its password is lost, SaveKey can't be updated again without
+everyone reinstalling; if someone else gets both, they can sign fake updates. To check the file
+and its password at any time:
+
+```sh
+sh tools/release/sign-release.sh fingerprint /path/to/savekey-android.jks
+```
+
+It must say "It is the one in .github/signing-certificate-sha256.txt".
 
 ### What the signing script needs
 
@@ -87,7 +95,7 @@ If the key store has another alias than `savekey`, set `SAVEKEY_KEY_ALIAS`.
 6. Sign it on your computer, with the USB stick in:
 
    ```sh
-   sh tools/release/sign-release.sh 1.3.0 /path/to/savekey-release.jks
+   sh tools/release/sign-release.sh 1.3.0 /path/to/savekey-android.jks
    ```
 
    It downloads the draft and checks it, signs the APK (`apksigner` asks for the key store's
