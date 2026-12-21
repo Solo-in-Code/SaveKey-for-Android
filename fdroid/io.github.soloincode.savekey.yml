@@ -26,7 +26,7 @@ Builds:
       - yes
     ndk: 27.0.12077973
 
-AllowedAPKSigningKeys: 99eef6eef420a88420ef5c8a554dd18ac71245d9554f80c0b1c1ec50bbad53ab
+AllowedAPKSigningKeys: 6ccedf6e94687d1da0c27470a81b18b8c0eba19a50789743746574d8c28f63ae
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags

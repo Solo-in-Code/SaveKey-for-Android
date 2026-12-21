@@ -3,7 +3,7 @@
 # Signs a release on the owner's computer, so that no key is ever on GitHub (RELEASING.md).
 # After the Release workflow made the draft for vVERSION:
 #
-#   sh tools/release/sign-release.sh 1.3.0 /path/to/savekey-release.jks
+#   sh tools/release/sign-release.sh 1.3.0 /path/to/savekey-android.jks
 #
 #   1. downloads the draft's files and checks them against its SHA256SUMS;
 #   2. signs SaveKey-1.3.0-unsigned.apk with SaveKey's key (apksigner in a container with no
@@ -17,10 +17,11 @@
 # Then check the draft on GitHub and press Publish.
 #
 # A release that GitHub signed before this script existed (1.0.0, 1.1.0, 1.2.0) already has
-# SaveKey-VERSION.apk: then nothing is signed again; the APK is checked the same way, and
-# SHA256SUMS and SHA256SUMS.asc are added to the published release.
+# SaveKey-VERSION.apk: then nothing is signed again; the APK is checked the same way (its
+# certificate may also be a previous key, from .github/previous-signing-certificates-sha256.txt),
+# and SHA256SUMS and SHA256SUMS.asc are added to the published release.
 #
-#   sh tools/release/sign-release.sh fingerprint /path/to/savekey-release.jks
+#   sh tools/release/sign-release.sh fingerprint /path/to/savekey-android.jks
 #
 # prints the key's certificate fingerprint.
 #
@@ -107,6 +108,10 @@ colons() { echo "$1" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//'; }
 
 expected=$(grep -v '^#' .github/signing-certificate-sha256.txt | tr -d ': \n\r' | tr 'A-F' 'a-f')
 [ -n "$expected" ] || die ".github/signing-certificate-sha256.txt has no fingerprint."
+# Keys that signed earlier releases and sign nothing any more: only accepted for an APK that is
+# already signed.
+previous=$(grep -v '^#' .github/previous-signing-certificates-sha256.txt 2>/dev/null | tr -d ': \r' | tr 'A-F' 'a-f')
+is_previous() { [ -n "$1" ] && printf '%s\n' "$previous" | grep -qx "$1"; }
 
 if [ "$mode" = fingerprint ]; then
     fp=$(key_certificate)
@@ -116,6 +121,8 @@ if [ "$mode" = fingerprint ]; then
     colons "$fp"
     if [ "$fp" = "$expected" ]; then
         echo "It is the one in .github/signing-certificate-sha256.txt."
+    elif is_previous "$fp"; then
+        echo "It is a previous key (.github/previous-signing-certificates-sha256.txt), not the one releases are signed with now ($(colons "$expected"))."
     else
         echo "It is NOT the one in .github/signing-certificate-sha256.txt ($(colons "$expected"))."
     fi
@@ -150,7 +157,9 @@ fi
 [ ! -f "$work/SHA256SUMS.asc" ] || die "The release already has SHA256SUMS.asc: nothing to do."
 
 echo
+already_signed=""
 if [ -f "$work/$signed" ]; then
+    already_signed=yes
     echo "2. $signed was signed on GitHub already: checking it, not signing it again ..."
     set -- "$work/SHA256SUMS" "$work/SHA256SUMS.asc"
 else
@@ -159,11 +168,14 @@ else
     set -- "$work/$signed" "$work/SHA256SUMS" "$work/SHA256SUMS.asc"
 fi
 got=$(apk_certificate "$work" "$signed")
-if [ "$got" != "$expected" ]; then
-    rm -f "$work/$signed"
+if [ "$got" = "$expected" ]; then
+    echo "   Signed with SaveKey's key: $(colons "$got")"
+elif [ -n "$already_signed" ] && is_previous "$got"; then
+    echo "   Signed with SaveKey's previous key: $(colons "$got")"
+else
+    [ -n "$already_signed" ] || rm -f "$work/$signed"
     die "Signed with another key ($(colons "$got")), not SaveKey's ($(colons "$expected")): nothing uploaded."
 fi
-echo "   Signed with SaveKey's key: $(colons "$got")"
 same_build "$work" "$signed" "$unsigned" ||
     die "$signed is not exactly $unsigned plus a signature, so F-Droid would refuse it: nothing uploaded."
 echo "   It is the unsigned build plus the signature, as F-Droid checks."

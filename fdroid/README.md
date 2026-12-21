@@ -20,7 +20,9 @@ F-Droid can check that its build is identical to the APK on GitHub Releases. It 
    [fdroid/fdroiddata](https://gitlab.com/fdroid/fdroiddata).
 2. In your fork, add `metadata/io.github.soloincode.savekey.yml`, a copy of the file in this folder.
    It already has the signing certificate (`AllowedAPKSigningKeys`) and the "Non-Free Assets"
-   label for the logo.
+   label for the logo. Its build entry must be **1.3.0 or later** (`versionName`, `versionCode`,
+   and the tag's `commit:`): SaveKey 1.0.0 to 1.2.0 were signed with a previous key, which F-Droid
+   would refuse.
 3. Open a merge request to fdroiddata, titled "New app: SaveKey". F-Droid's checks build the app.
    A reviewer may ask questions in the merge request.
 

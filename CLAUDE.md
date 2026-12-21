@@ -56,7 +56,9 @@ to the one that asked (for example an engine change for Desktop is an issue here
   nothing else) don't wait for "merge it": they are merged the same way once their checks pass.
 - **Keys and secrets:** never ask for or handle private keys or their passwords. The owner keeps
   the keys and pushes tags; no key is on GitHub. Only public parts go into the repository
-  (`.github/signing-certificate-sha256.txt`, `docs/release-key.asc`).
+  (`.github/signing-certificate-sha256.txt`, `docs/release-key.asc`). The Android key changed on
+  21 December 2026 (the previous one's password was lost): 1.3.0 is the first release with it, and
+  1.0.0 to 1.2.0's key stays in `.github/previous-signing-certificates-sha256.txt`.
 - **Releases** ([RELEASING.md](RELEASING.md)): a version tag makes a draft release with the
   unsigned APK; on the owner's computer, `tools/release/sign-release.sh` signs the APK and
   `SHA256SUMS` (the Solo-in-Code OpenPGP key, `E435 21D9 … 5CB1 D806`) and uploads them; the owner

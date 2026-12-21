@@ -81,15 +81,28 @@ took over this GitHub page could not sign a download.
    downloaded must say **OK**. If not, do not install it.
 
 **Android** also checks every update by itself: it installs one only when it is signed with the
-same key as the app already there. The SHA-256 fingerprint of SaveKey's signing certificate is:
+same key as the app already there. The SHA-256 fingerprint of SaveKey's signing certificate, from
+1.3.0 on, is:
 
 ```
-99:EE:F6:EE:F4:20:A8:84:20:EF:5C:8A:55:4D:D1:8A:C7:12:45:D9:55:4F:80:C0:B1:C1:EC:50:BB:AD:53:AB
+6C:CE:DF:6E:94:68:7D:1D:A0:C2:74:70:A8:1B:18:B8:C0:EB:A1:9A:50:78:97:43:74:65:74:D8:C2:8F:63:AE
 ```
 
 (also in [`.github/signing-certificate-sha256.txt`](.github/signing-certificate-sha256.txt)).
 `apksigner verify --print-certs SaveKey-….apk` shows it for a download; apps such as AppVerifier
 and Obtainium can check it on the phone.
+
+### Coming from SaveKey 1.2.0 or earlier
+
+SaveKey 1.0.0 to 1.2.0 were signed with a previous key, `99:EE:F6:…:53:AB`, that can no longer be
+used. Android installs 1.3.0 and later only after the earlier version is uninstalled, once:
+
+1. Note which databases SaveKey shows, and where each file is. Your database files are your own
+   files (in Files, Downloads, a synced folder…), and uninstalling SaveKey does not touch them.
+2. Uninstall SaveKey, install the new version, and add your databases again.
+
+SaveKey's own settings, fingerprint unlock and the backups it keeps before each save are removed
+with the old version, so set them up again.
 
 ## Keeping in step with the iPhone app
 
