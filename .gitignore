@@ -12,6 +12,8 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+# tools/release/sign-release.sh's working folder
+/release-signing/
 
 # macOS
 .DS_Store
