@@ -423,4 +423,9 @@
     <string name="switch_keyboard">Tastatur wechseln</string>
     <string name="xiaomi_popups">Pop-up-Fenster erlauben</string>
     <string name="xiaomi_popups_footer">Auf Xiaomi-Telefonen braucht SaveKey die Berechtigung, Pop-up-Fenster im Hintergrund anzuzeigen. Sonst kann sich der Entsperrbildschirm nicht öffnen, wenn du in einer anderen App auf SaveKey tippst.</string>
+    <string name="website_icons">Website-Symbole</string>
+    <string name="show_website_icons">Website-Symbole anzeigen</string>
+    <string name="delete_downloaded_icons">Geladene Symbole löschen</string>
+    <string name="downloaded_icons_deleted">Geladene Symbole gelöscht</string>
+    <string name="website_icons_footer">Einträge mit einer Webadresse zeigen das Logo der Website – zum Beispiel das Netflix-Logo bei einem Netflix-Eintrag – statt des Standardsymbols. Um ein Logo zu laden, verbindet sich SaveKey mit dieser Website. Sie sieht deine IP-Adresse, aber nichts aus deiner Datenbank. Logos werden nur auf diesem Telefon gespeichert. Einträge mit eigenem Symbol behalten es.</string>
 </resources>

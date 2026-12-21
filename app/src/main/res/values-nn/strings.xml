@@ -423,4 +423,9 @@
     <string name="switch_keyboard">Byt tastatur</string>
     <string name="xiaomi_popups">Tillat popup-vindauge</string>
     <string name="xiaomi_popups_footer">På Xiaomi-telefonar treng SaveKey løyve til å vise popup-vindauge i bakgrunnen, elles kan ikkje opplåsingsskjermen opnast når du trykkjer på SaveKey i ein annan app.</string>
+    <string name="website_icons">Nettstadikon</string>
+    <string name="show_website_icons">Vis nettstadikon</string>
+    <string name="delete_downloaded_icons">Slett nedlasta ikon</string>
+    <string name="downloaded_icons_deleted">Nedlasta ikon er sletta</string>
+    <string name="website_icons_footer">Oppføringar med ei nettadresse viser logoen til nettstaden – til dømes Netflix-logoen på ei Netflix-oppføring – i staden for standardikonet. For å hente ein logo koplar SaveKey seg til nettstaden, som kan sjå IP-adressa di, men ingenting frå databasen din. Logoane blir berre lagra på denne telefonen. Oppføringar med eige ikon held på det.</string>
 </resources>

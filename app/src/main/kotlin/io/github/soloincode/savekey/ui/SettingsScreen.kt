@@ -38,6 +38,7 @@ import io.github.soloincode.savekey.data.AppLanguage
 import io.github.soloincode.savekey.data.AppSettings
 import io.github.soloincode.savekey.data.BiometricKeys
 import io.github.soloincode.savekey.data.Toasts
+import io.github.soloincode.savekey.data.WebsiteIcons
 
 /** Settings, laid out like the iPhone app's. */
 @Composable
@@ -130,6 +131,20 @@ fun SettingsScreen() {
             )
             // Android 13+ also has it in Android Settings.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) SectionFooter(stringResource(R.string.language_footer))
+
+            // As on iPhone: off by default, because each logo comes from that website.
+            SectionHeader(stringResource(R.string.website_icons))
+            val iconRows = if (AppSettings.showWebsiteIcons) 2 else 1
+            SwitchRow(stringResource(R.string.show_website_icons), AppSettings.showWebsiteIcons, 0, iconRows, onChange = AppSettings::changeShowWebsiteIcons)
+            if (AppSettings.showWebsiteIcons) {
+                GroupedRow(1, 2, onClick = {
+                    WebsiteIcons.clear(context)
+                    Toasts.show(context.getString(R.string.downloaded_icons_deleted))
+                }) {
+                    Text(stringResource(R.string.delete_downloaded_icons), fontSize = 17.sp, color = c.red)
+                }
+            }
+            SectionFooter(stringResource(R.string.website_icons_footer))
 
             SectionHeader(stringResource(R.string.about))
             GroupedRow(0, 1) {

@@ -44,6 +44,8 @@ object AppSettings {
         private set
     var allowOtherKeyboards by mutableStateOf(false)
         private set
+    var showWebsiteIcons by mutableStateOf(false)
+        private set
     var autoFillCopiesOtp by mutableStateOf(true)
         private set
     var appearance by mutableStateOf(Appearance.SYSTEM)
@@ -64,6 +66,7 @@ object AppSettings {
         blockScreenshots = prefs.getBoolean("blockScreenshots", true)
         hideDuringScreenSharing = prefs.getBoolean("hideDuringScreenCapture", true)
         allowOtherKeyboards = prefs.getBoolean("allowOtherKeyboards", false)
+        showWebsiteIcons = prefs.getBoolean("showWebsiteIcons", false)
         autoFillCopiesOtp = prefs.getBoolean("autoFillCopiesOTP", true)
         appearance = runCatching { Appearance.valueOf(prefs.getString("appearance", null) ?: "") }.getOrDefault(Appearance.SYSTEM)
         showRecycleBin = prefs.getBoolean("showRecycleBin", true)
@@ -79,6 +82,7 @@ object AppSettings {
     fun changeBlockScreenshots(v: Boolean) { blockScreenshots = v; prefs.edit().putBoolean("blockScreenshots", v).apply() }
     fun changeHideDuringScreenSharing(v: Boolean) { hideDuringScreenSharing = v; prefs.edit().putBoolean("hideDuringScreenCapture", v).apply() }
     fun changeAllowOtherKeyboards(v: Boolean) { allowOtherKeyboards = v; prefs.edit().putBoolean("allowOtherKeyboards", v).apply() }
+    fun changeShowWebsiteIcons(v: Boolean) { showWebsiteIcons = v; prefs.edit().putBoolean("showWebsiteIcons", v).apply() }
     fun changeAutoFillCopiesOtp(v: Boolean) { autoFillCopiesOtp = v; prefs.edit().putBoolean("autoFillCopiesOTP", v).apply() }
     fun changeAppearance(v: Appearance) { appearance = v; prefs.edit().putString("appearance", v.name).apply() }
     fun changeShowRecycleBin(v: Boolean) { showRecycleBin = v; prefs.edit().putBoolean("showRecycleBin", v).apply() }

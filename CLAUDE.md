@@ -61,7 +61,8 @@ to the one that asked (for example an engine change for Desktop is an issue here
   lists the NonFreeAssets anti-feature.
 - **Reproducible builds,** checked in CI (`reproducible.yml`, see `REPRODUCIBLE_BUILDS.md`); a
   release is the reproducible build plus the owner's signature (`RELEASING.md`).
-- **Decided:** no PIN unlock; no card scanning; website icons later.
+- **Decided:** no PIN unlock; no card scanning. Website icons are off by default, as on iPhone, and
+  are the only use of the internet (the `INTERNET` permission).
 - **F-Droid:** the first request (fdroiddata !61110) was closed. Submit again from about March 2027
   (3 months after the repository went public), with the whole merge request template filled in,
   every checklist item answered, and screenshots.

@@ -27,7 +27,7 @@
 
 <p><b>Private by design</b></p>
 <ul>
-<li>No internet permission, no account, no ads, no tracking</li>
+<li>No account, no ads, no tracking. SaveKey goes online only to download website logos, and only if you turn on Show website icons (off by default)</li>
 <li>Free software (GNU AGPL 3.0 or later), with reproducible builds: anyone can check that the app is built from the published source code</li>
 </ul>
 

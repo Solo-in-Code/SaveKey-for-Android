@@ -423,4 +423,9 @@
     <string name="switch_keyboard">Mudar de teclado</string>
     <string name="xiaomi_popups">Permitir janelas pop-up</string>
     <string name="xiaomi_popups_footer">Nos telemóveis Xiaomi, o SaveKey precisa da permissão para mostrar janelas pop-up em segundo plano; caso contrário, o ecrã de desbloqueio não abre quando toca no SaveKey noutra app.</string>
+    <string name="website_icons">Ícones dos sites</string>
+    <string name="show_website_icons">Mostrar ícones dos sites</string>
+    <string name="delete_downloaded_icons">Eliminar ícones transferidos</string>
+    <string name="downloaded_icons_deleted">Ícones transferidos eliminados</string>
+    <string name="website_icons_footer">As entradas com endereço web mostram o logótipo do site — por exemplo, o logótipo da Netflix numa entrada da Netflix — em vez do ícone padrão. Para obter um logótipo, o SaveKey liga-se a esse site, que pode ver o seu endereço IP, mas nada da sua base de dados. Os logótipos ficam guardados apenas neste telemóvel. As entradas com ícone personalizado mantêm-no.</string>
 </resources>
