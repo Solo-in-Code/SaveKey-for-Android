@@ -54,9 +54,13 @@ to the one that asked (for example an engine change for Desktop is an issue here
   Central 429 is re-run once.
 - **Status-only updates** (a released version in the family table or in the opening lines, and
   nothing else) don't wait for "merge it": they are merged the same way once their checks pass.
-- **Keys and secrets:** never ask for or handle private keys or their passwords. The owner creates
-  keys, sets secrets and pushes tags; only public fingerprints go into the repository
-  (`.github/signing-certificate-sha256.txt`).
+- **Keys and secrets:** never ask for or handle private keys or their passwords. The owner keeps
+  the keys and pushes tags; no key is on GitHub. Only public parts go into the repository
+  (`.github/signing-certificate-sha256.txt`, `docs/release-key.asc`).
+- **Releases** ([RELEASING.md](RELEASING.md)): a version tag makes a draft release with the
+  unsigned APK; on the owner's computer, `tools/release/sign-release.sh` signs the APK and
+  `SHA256SUMS` (the Solo-in-Code OpenPGP key, `E435 21D9 … 5CB1 D806`) and uploads them; the owner
+  publishes.
 - **Licence:** AGPL-3.0-or-later; the SaveKey logo is all rights reserved (`branding/`), so F-Droid
   lists the NonFreeAssets anti-feature.
 - **Reproducible builds,** checked in CI (`reproducible.yml`, see `REPRODUCIBLE_BUILDS.md`); a

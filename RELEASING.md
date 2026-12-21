@@ -1,83 +1,102 @@
 # Releasing SaveKey
 
-Releases are built, signed and published by GitHub Actions
-([Release](.github/workflows/release.yml)) when a version tag is pushed. Each release is the
-reproducible unsigned build plus a signature made with SaveKey's private key, so F-Droid and anyone
-else can check it (see [REPRODUCIBLE_BUILDS.md](REPRODUCIBLE_BUILDS.md)).
+GitHub Actions ([Release](.github/workflows/release.yml)) builds a release from a version tag and
+puts it on a **draft** release page. The keys never go to GitHub: on your own computer,
+`tools/release/sign-release.sh` signs the APK and the checksum list and uploads them to the draft.
+Then you publish it. Nothing is published by itself.
 
-## Once: the signing key
+Each release is the reproducible unsigned build plus your signature, so F-Droid and anyone else can
+check it (see [REPRODUCIBLE_BUILDS.md](REPRODUCIBLE_BUILDS.md)).
 
-The key identifies SaveKey to Android: every update must be signed with it, or Android refuses to
-install the update. **Make it on your own computer, keep a backup in two safe places (for example
-your password manager and an offline drive), and never put it in the repository.** If it is lost,
-SaveKey can never be updated again under the same app ID. If someone else gets it, they can publish
-fake updates.
+Two keys, both kept only by you:
 
-1. **Make the key.** You need `keytool`, which comes with every JDK:
-   - **Arch Linux:** `sudo pacman -S jdk17-openjdk`
-   - **Debian/Ubuntu:** `sudo apt install openjdk-17-jdk-headless`
-   - **Mac with Android Studio:** it's in `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool`
+| Key | Signs | Expires |
+|---|---|---|
+| **Solo-in-Code release key** (OpenPGP, the one SeedLock's and InLines' releases use), fingerprint `E435 21D9 44AE 9BAA 9FB2  D11D 08B6 5FB6 5CB1 D806` | `SHA256SUMS`, so anyone can check that every download comes from you | 9 October 2028: extend it before then (see InLines' [RELEASING.md](https://github.com/Solo-in-Code/InLines/blob/main/docs/RELEASING.md)), and put the new `release-key.asc` in `docs/` here too |
+| **SaveKey's Android key** (`savekey-release.jks`, certificate `99:EE:F6:…:53:AB`) | The APK; Android installs an update only with the same key | Never in practice (100 years) |
 
-   Use a long, random password, and save it in your password manager.
+SaveKey for Desktop has a release key of its own; it is not the one used here.
 
-   ```
-   keytool -genkeypair -v -keystore savekey-release.jks -alias savekey \
-     -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Solo-in-Code"
-   ```
+## Once: move the Android key off GitHub
 
-   It asks for the password twice. This is a PKCS12 key store, so the key has the same password.
+Releases up to 1.2.0 were signed on GitHub, from repository secrets. The key itself stays the same,
+so updates keep installing; only where it is used changes.
 
-2. **Show its fingerprint** (the SHA-256 line). This is what gets published:
+1. **Keep the key store on your computer**, outside the SaveKey folder (for example on the
+   encrypted USB stick that keeps SeedLock's and InLines' keys), with a second copy in your
+   password manager together with its password. If it is lost, SaveKey can never be updated again
+   under the same app ID; if someone else gets it, they can sign fake updates.
+2. **Check it is the right key:**
 
-   ```
-   keytool -list -v -keystore savekey-release.jks -alias savekey | grep SHA256
-   ```
-
-3. **Give the key to GitHub** as three repository secrets. GitHub keeps secrets encrypted. They are
-   only used by the release workflow, and never shown in logs.
-
-   | Name | Value |
-   |---|---|
-   | `SAVEKEY_KEYSTORE_BASE64` | the key store file as Base64 |
-   | `SAVEKEY_KEYSTORE_PASSWORD` | the password |
-   | `SAVEKEY_KEY_ALIAS` | `savekey` |
-   | `SAVEKEY_KEY_PASSWORD` | only if the key has its own password (an older JKS key store); otherwise leave it out |
-
-   **With the GitHub CLI** (Arch: `sudo pacman -S github-cli`, then `gh auth login`), from the folder
-   with the key. Nothing is copied by hand, and the password is typed at a prompt:
-
-   ```
-   base64 -w0 savekey-release.jks | gh secret set SAVEKEY_KEYSTORE_BASE64 -R Solo-in-Code/SaveKey-for-Android
-   gh secret set SAVEKEY_KEYSTORE_PASSWORD -R Solo-in-Code/SaveKey-for-Android
-   gh secret set SAVEKEY_KEY_ALIAS -R Solo-in-Code/SaveKey-for-Android --body savekey
+   ```sh
+   sh tools/release/sign-release.sh fingerprint /path/to/savekey-release.jks
    ```
 
-   **Or on the website:** the repository → Settings → Secrets and variables → Actions → New
-   repository secret, three times. For the first one, paste the output of
-   `base64 -w0 savekey-release.jks` (on a Mac: `base64 -i savekey-release.jks`).
+   It asks for the key store's password and must say "It is the one in
+   .github/signing-certificate-sha256.txt".
+3. **Delete the secrets on GitHub:** the repository → Settings → Secrets and variables → Actions,
+   and delete `SAVEKEY_KEYSTORE_BASE64`, `SAVEKEY_KEYSTORE_PASSWORD`, `SAVEKEY_KEY_ALIAS` and, if it
+   is there, `SAVEKEY_KEY_PASSWORD`. Or with the GitHub CLI:
 
-4. **Publish the fingerprint:** put it in `.github/signing-certificate-sha256.txt`, in the README
-   and in REPRODUCIBLE_BUILDS.md. From then on, the release workflow refuses to publish an APK
-   signed with any other key.
+   ```sh
+   for s in SAVEKEY_KEYSTORE_BASE64 SAVEKEY_KEYSTORE_PASSWORD SAVEKEY_KEY_ALIAS SAVEKEY_KEY_PASSWORD; do
+     gh secret delete "$s" -R Solo-in-Code/SaveKey-for-Android
+   done
+   ```
+
+4. **Sign the checksums of the releases GitHub signed**, so they can be checked like the new ones.
+   For each of them (the key store is needed on the command line but not used: these APKs are
+   already signed, so the script only checks them):
+
+   ```sh
+   sh tools/release/sign-release.sh 1.2.0 /path/to/savekey-release.jks
+   sh tools/release/sign-release.sh 1.1.0 /path/to/savekey-release.jks
+   sh tools/release/sign-release.sh 1.0.0 /path/to/savekey-release.jks
+   ```
+
+   Each one checks the published APK (SaveKey's certificate, and the unsigned build plus the
+   signature), then adds `SHA256SUMS` and `SHA256SUMS.asc` to that release. Delete
+   `release-signing/` afterwards.
+
+### What the signing script needs
+
+Docker or Podman (it runs `apksigner`, `keytool` and `apksigcopier` from Debian's packages, with
+no network while the key is there), GitHub's `gh` signed in (`gh auth login`), and GnuPG with the
+release key. Arch: `sudo pacman -S github-cli gnupg` and `docker` or `podman`. With the Android SDK
+and apksigcopier installed, it can use them instead of a container: set `APKSIGNER` to the SDK's
+`apksigner`, `KEYTOOL` to `keytool` and `APKSIGCOPIER` to `apksigcopier`.
+
+If the key store has another alias than `savekey`, set `SAVEKEY_KEY_ALIAS`.
 
 ## Every release
 
-1. In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName` (for example 1.0.1).
-2. Write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters at most; F-Droid
-   shows it).
-3. Merge to `main`, then tag that commit and push the tag:
+1. In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName` (for example 1.3.0).
+2. Write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters at most;
+   F-Droid shows it).
+3. Open a pull request, let the checks pass, merge.
+4. Tag the merge and push the tag:
 
-   ```
-   git tag v1.0.1
-   git push origin v1.0.1
+   ```sh
+   git checkout main && git pull
+   git tag v1.3.0 && git push origin v1.3.0
    ```
 
-The workflow checks that the tag matches `versionName`, then:
-- builds and signs the APK
-- checks the signature and that the signed APK is the unsigned build plus the signature
-- publishes the GitHub Release with `SaveKey-<version>.apk`, the unsigned APK, the SHA-256 values
-  and the certificate fingerprint
+5. *Actions › Release* checks that the tag matches `versionName`, builds the unsigned APK
+   reproducibly, and makes the draft with `SaveKey-1.3.0-unsigned.apk`, `SHA256SUMS` and the notes
+   from the changelog (a few minutes).
+6. Sign it on your computer, with the USB stick in:
+
+   ```sh
+   sh tools/release/sign-release.sh 1.3.0 /path/to/savekey-release.jks
+   ```
+
+   It downloads the draft and checks it, signs the APK (`apksigner` asks for the key store's
+   password), refuses any certificate but SaveKey's and any APK that is not the unsigned build plus
+   the signature, signs `SHA256SUMS` (`gpg` asks for the Solo-in-Code release key's passphrase),
+   and uploads `SaveKey-1.3.0.apk`, `SHA256SUMS` and `SHA256SUMS.asc` to the draft. Its working
+   folder, `release-signing/`, is never committed; delete it afterwards.
+7. Open the draft on the *Releases* page, check it, and press **Publish**.
 
 F-Droid notices the new tag by itself (see [fdroid/README.md](fdroid/README.md)). When you update
 `fdroid/io.github.soloincode.savekey.yml` here, `commit:` is the tag's full commit hash
-(`git rev-parse v1.0.1^{commit}`).
+(`git rev-parse v1.3.0^{commit}`).

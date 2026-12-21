@@ -49,11 +49,47 @@ SaveKey builds are **reproducible**: building the release app from this source g
 published app, byte for byte. See [REPRODUCIBLE_BUILDS.md](REPRODUCIBLE_BUILDS.md) to build it
 yourself and check a published APK.
 
-Releases are signed with this certificate (SHA-256):
+## Checking a download
+
+SaveKey keeps your passwords, so check that a download really comes from its maintainer before you
+install it. Every release has a list of checksums, `SHA256SUMS`, signed with the **Solo-in-Code
+release key**, the OpenPGP key that signs all of Solo-in-Code's projects (InLines' and SeedLock's
+releases too). Its fingerprint is:
+
+```
+E435 21D9 44AE 9BAA 9FB2  D11D 08B6 5FB6 5CB1 D806
+```
+
+It is also on [keys.openpgp.org](https://keys.openpgp.org/search?q=E43521D944AE9BAA9FB2D11D08B65FB65CB1D806).
+No key is on GitHub: the maintainer signs each release on their own computer, so even someone who
+took over this GitHub page could not sign a download.
+
+1. Install GnuPG: usually there on Linux (`gpg`; Arch: `sudo pacman -S gnupg`), `brew install
+   gnupg` on a Mac, [Gpg4win](https://gpg4win.org) on Windows.
+2. Download the release's APK, `SHA256SUMS`, `SHA256SUMS.asc`, and the key
+   [`docs/release-key.asc`](docs/release-key.asc), into one folder.
+3. In a terminal in that folder:
+
+   ```sh
+   gpg --import release-key.asc
+   gpg --verify SHA256SUMS.asc SHA256SUMS
+   sha256sum -c --ignore-missing SHA256SUMS     # Mac: shasum -a 256 -c --ignore-missing SHA256SUMS
+   ```
+
+4. `gpg` must say **Good signature** and show the fingerprint above (a warning that the key "is not
+   certified with a trusted signature" is normal: the fingerprint is what counts). The APK you
+   downloaded must say **OK**. If not, do not install it.
+
+**Android** also checks every update by itself: it installs one only when it is signed with the
+same key as the app already there. The SHA-256 fingerprint of SaveKey's signing certificate is:
 
 ```
 99:EE:F6:EE:F4:20:A8:84:20:EF:5C:8A:55:4D:D1:8A:C7:12:45:D9:55:4F:80:C0:B1:C1:EC:50:BB:AD:53:AB
 ```
+
+(also in [`.github/signing-certificate-sha256.txt`](.github/signing-certificate-sha256.txt)).
+`apksigner verify --print-certs SaveKey-….apk` shows it for a download; apps such as AppVerifier
+and Obtainium can check it on the phone.
 
 ## Keeping in step with the iPhone app
 
