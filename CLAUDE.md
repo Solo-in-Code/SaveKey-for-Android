@@ -14,7 +14,7 @@ attached to the session with push access).
 |---|---|---|---|
 | SaveKey for iPhone | [SaveKey-for-Iphone](https://github.com/Solo-in-Code/SaveKey-for-Iphone) | SwiftUI app. **The reference**: complete in every feature. | Released (v1.0.0, v1.1.0) |
 | SaveKey for Android | [SaveKey-for-Android](https://github.com/Solo-in-Code/SaveKey-for-Android) | This repository. Owns the shared engine (`core/`). | Released (v1.0.0, v1.1.0) |
-| SaveKey for Desktop | [SaveKey-for-Desktop](https://github.com/Solo-in-Code/SaveKey-for-Desktop) | Kotlin and Compose for Desktop, with this repository's engine. Linux, Windows and macOS. | Released (v1.0.0) |
+| SaveKey for Desktop | [SaveKey-for-Desktop](https://github.com/Solo-in-Code/SaveKey-for-Desktop) | Kotlin and Compose for Desktop, with this repository's engine. Linux, Windows and macOS. | Released (v1.0.0, v1.0.1) |
 | InLines | [InLines](https://github.com/Solo-in-Code/InLines) | Post-quantum, peer-to-peer sync of `.kdbx` files between your own devices (Rust core; Apple, Android, Linux, Windows apps). The SaveKey apps open the files it keeps in step. | Released (v1.0.0) |
 
 **Parity rule.** SaveKey for iPhone is the reference. Android and Desktop follow it: same features,
@@ -52,6 +52,8 @@ to the one that asked (for example an engine change for Desktop is an issue here
   check that the merged tree equals the PR head, push with `--force-with-lease`, then wait for every
   workflow on main (CI, iPhone ↔ Android check, Reproducible build). A job that failed on a Maven
   Central 429 is re-run once.
+- **Status-only updates** (a released version in the family table or in the opening lines, and
+  nothing else) don't wait for "merge it": they are merged the same way once their checks pass.
 - **Keys and secrets:** never ask for or handle private keys or their passwords. The owner creates
   keys, sets secrets and pushes tags; only public fingerprints go into the repository
   (`.github/signing-certificate-sha256.txt`).
