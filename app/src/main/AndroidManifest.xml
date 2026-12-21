@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Shows that countdown (Android 13+ asks once, the first time a password is copied). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Settings › Show website icons (off by default): downloads each website's logo over HTTPS.
+         Nothing else in SaveKey uses the internet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Settings › Hide during screen sharing: Android 15+ tells SaveKey while its window is recorded or shared. -->
     <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
 

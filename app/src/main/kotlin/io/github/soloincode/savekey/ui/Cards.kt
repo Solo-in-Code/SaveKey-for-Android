@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -57,6 +60,9 @@ import io.github.soloincode.savekey.core.Attachment
 import io.github.soloincode.savekey.core.CardBrand
 import io.github.soloincode.savekey.core.KPEntry
 import io.github.soloincode.savekey.core.PaymentCard
+import io.github.soloincode.savekey.core.WebsiteIcon
+import io.github.soloincode.savekey.data.AppSettings
+import io.github.soloincode.savekey.data.WebsiteIcons
 
 // Payment cards, drawn like the iPhone app's (CardStyle.swift, PaymentCardViews.swift).
 
@@ -221,7 +227,42 @@ fun CardBadge(brand: CardBrand?, size: Dp, dimmed: Boolean = false) {
 @Composable
 fun EntryIcon(entry: KPEntry, customIcon: io.github.soloincode.savekey.core.CustomIcon?, size: Dp, dimmed: Boolean = false) {
     val card = if (customIcon == null) PaymentCard.from(entry) else null
-    if (card != null) CardBadge(card.resolvedBrand, size, dimmed) else KeePassIcon(entry.iconID, customIcon, size = size, dimmed = dimmed)
+    if (card != null) {
+        CardBadge(card.resolvedBrand, size, dimmed)
+        return
+    }
+    // Settings › Show website icons, as on iPhone: the site's logo instead of the standard icon,
+    // unless the entry has its own custom icon.
+    val host = if (AppSettings.showWebsiteIcons && customIcon == null) WebsiteIcon.host(entry) else null
+    if (host != null) {
+        val context = LocalContext.current
+        LaunchedEffect(host) { WebsiteIcons.request(context, host) }
+    }
+    val logo = host?.let { WebsiteIcons.icons[it] }
+    if (logo != null) WebsiteIconImage(logo, size, dimmed) else KeePassIcon(entry.iconID, customIcon, size = size, dimmed = dimmed)
+}
+
+/** A website's logo: edge to edge when it fills its square, otherwise on a white tile. */
+@Composable
+fun WebsiteIconImage(icon: WebsiteIcons.Cached, size: Dp, dimmed: Boolean = false) {
+    val shape = RoundedCornerShape(size * 0.26f)
+    Box(
+        Modifier
+            .size(size)
+            .alpha(if (dimmed) 0.45f else 1f)
+            .clip(shape)
+            .background(if (icon.fullBleed) Color.Transparent else Color.White)
+            .border(0.5.dp, SK.colors.text.copy(alpha = 0.1f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            icon.image,
+            contentDescription = null,
+            contentScale = if (icon.fullBleed) ContentScale.Crop else ContentScale.Fit,
+            filterQuality = FilterQuality.High,
+            modifier = if (icon.fullBleed) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(size * 0.14f),
+        )
+    }
 }
 
 /** The card picture at the top of a card entry: tap to show or hide the number. */

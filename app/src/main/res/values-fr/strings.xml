@@ -423,4 +423,9 @@
     <string name="switch_keyboard">Changer de clavier</string>
     <string name="xiaomi_popups">Autoriser les fenêtres pop-up</string>
     <string name="xiaomi_popups_footer">Sur les téléphones Xiaomi, SaveKey a besoin de l\'autorisation d\'afficher des fenêtres pop-up en arrière-plan ; sinon, son écran de déverrouillage ne peut pas s\'ouvrir quand vous touchez SaveKey dans une autre app.</string>
+    <string name="website_icons">Icônes des sites</string>
+    <string name="show_website_icons">Afficher les icônes des sites</string>
+    <string name="delete_downloaded_icons">Supprimer les icônes téléchargées</string>
+    <string name="downloaded_icons_deleted">Icônes téléchargées supprimées</string>
+    <string name="website_icons_footer">Les entrées avec une adresse web affichent le logo du site (par exemple le logo Netflix sur une entrée Netflix) au lieu de l\'icône standard. Pour obtenir un logo, SaveKey se connecte à ce site, qui peut voir votre adresse IP mais rien de votre base de données. Les logos sont conservés uniquement sur ce téléphone. Les entrées qui ont leur propre icône la conservent.</string>
 </resources>
